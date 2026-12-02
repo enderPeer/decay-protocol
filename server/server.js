@@ -25,6 +25,13 @@ const STATIC = {
   '/online-client.js':['online-client.js', 'text/javascript; charset=utf-8'],
   '/online.json':     ['online.json', 'application/json; charset=utf-8'],
 };
+// Shared with the workers.dev front door (see worker/). Only requests carrying it may tell us
+// the visitor's real IP; everything else is rate-limited by the address Cloudflare reports.
+const PROXY_SECRET = (() => { try{ return fs.readFileSync(path.join(__dirname, 'data', 'proxy-secret.txt'), 'utf8').trim(); }catch(e){ return ''; } })();
+function clientIp(req){
+  const viaProxy = PROXY_SECRET && req.headers['x-decay-proxy'] === PROXY_SECRET;
+  return String((viaProxy && req.headers['x-decay-client-ip']) || req.headers['cf-connecting-ip'] || req.socket.remoteAddress || '?');
+}
 const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 /* ---------- tiny in-memory rate limiter ---------- */
@@ -105,7 +112,7 @@ async function api(req, res, p, ip){
 
 /* ---------- router ---------- */
 const server = http.createServer(async (req, res) => {
-  const ip = String(req.headers['cf-connecting-ip'] || req.socket.remoteAddress || '?');
+  const ip = clientIp(req);
   let p = '/';
   try{
     p = new URL(req.url, 'http://local').pathname;

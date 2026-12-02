@@ -4,3 +4,5 @@ server/data/
 # local tool settings
 .claude/
 node_modules/
+# wrangler's local build/cache folder
+worker/.wrangler/

@@ -1,0 +1,7 @@
+# Permanent front door for the DECAY//PROTOCOL arena server.
+# ORIGIN (the current quick-tunnel address) is passed with --var on every deploy by start-online.ps1.
+# PROXY_SECRET is an encrypted Worker secret (wrangler secret put PROXY_SECRET), set once.
+name = "decay-protocol"
+main = "index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true

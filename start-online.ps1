@@ -95,28 +95,61 @@ for ($i = 0; $i -lt 45 -and -not $reachable; $i++) {
 if ($reachable) { Write-Host '  reachable from the internet' -ForegroundColor Green }
 else { Write-Warning 'The tunnel is up but not answering yet. New quick tunnels usually start working within a minute.' }
 
+# Permanent address (set up once with setup-worker.ps1): point the workers.dev front door
+# at this tunnel. Then the address the game uses never changes and nothing needs pushing.
+$publicUrl = $url
+$workerUrl = $null
+$workerUrlFile = Join-Path $data 'worker-url.txt'
+$wrangler = Join-Path $root 'worker\node_modules\.bin\wrangler.cmd'
+if ((Test-Path $wrangler) -and (Test-Path $workerUrlFile)) {
+  $workerUrl = (Get-Content $workerUrlFile -Raw).Trim()
+  Write-Host "Pointing the permanent address at the new tunnel..." -ForegroundColor Cyan
+  $env:WRANGLER_SEND_METRICS = 'false'
+  Push-Location (Join-Path $root 'worker')
+  try { & $wrangler deploy --var "ORIGIN:$url" *> (Join-Path $data 'worker-deploy.log'); $deployed = ($LASTEXITCODE -eq 0) }
+  finally { Pop-Location }
+  $live = $false
+  if ($deployed) {
+    # The old tunnel is gone, so a healthy answer means the new deploy is serving.
+    for ($i = 0; $i -lt 30 -and -not $live; $i++) {
+      Start-Sleep -Seconds 2
+      try { $live = [bool](Invoke-RestMethod "$workerUrl/api/health" -TimeoutSec 8).ok } catch {}
+    }
+  }
+  if ($live) { $publicUrl = $workerUrl; Write-Host "  permanent address is live: $workerUrl" -ForegroundColor Green }
+  else { Write-Warning "The permanent address did not come up (see server\data\worker-deploy.log). Publishing the tunnel address instead." }
+}
+
 # Publish the address so the static GitHub Pages copy of the game can find the server.
-[ordered]@{ arena = $url; updated = (Get-Date).ToUniversalTime().ToString('o') } | ConvertTo-Json | Set-Content (Join-Path $root 'online.json') -Encoding utf8
+$onlineFile = Join-Path $root 'online.json'
+$published = try { (Get-Content $onlineFile -Raw | ConvertFrom-Json).arena } catch { $null }
 $pagesUrl = $null
 $remote = git -C $root remote get-url origin 2>$null
 if ($remote -match 'github\.com[:/]([^/]+)/([^/]+?)(\.git)?$') { $pagesUrl = "https://$($Matches[1].ToLower()).github.io/$($Matches[2])/" }
-if ($NoPublish) {
-  Write-Host 'Skipped publishing (-NoPublish).' -ForegroundColor Yellow
-} elseif (-not $remote) {
-  Write-Warning 'No git remote "origin" yet, so the address was not published.'
+if ($published -eq $publicUrl) {
+  Write-Host 'GitHub Pages already points at this address; nothing to publish.' -ForegroundColor Green
 } else {
-  Write-Host 'Publishing the address to GitHub Pages...' -ForegroundColor Cyan
-  git -C $root add online.json
-  git -C $root commit --quiet -m "Arena online at $url" | Out-Null
-  git -C $root push --quiet
-  if ($LASTEXITCODE -ne 0) { Write-Warning 'git push failed; the static page still points to the previous address.' }
-  else { Write-Host '  pushed' -ForegroundColor Green }
+  [ordered]@{ arena = $publicUrl; updated = (Get-Date).ToUniversalTime().ToString('o') } | ConvertTo-Json | Set-Content $onlineFile -Encoding utf8
+  if ($NoPublish) {
+    Write-Host 'Skipped publishing (-NoPublish).' -ForegroundColor Yellow
+  } elseif (-not $remote) {
+    Write-Warning 'No git remote "origin" yet, so the address was not published.'
+  } else {
+    Write-Host 'Publishing the address to GitHub Pages...' -ForegroundColor Cyan
+    git -C $root add online.json
+    git -C $root commit --quiet -m "Arena online at $publicUrl" | Out-Null
+    git -C $root push --quiet
+    if ($LASTEXITCODE -ne 0) { Write-Warning 'git push failed; the static page still points to the previous address.' }
+    else { Write-Host '  pushed (GitHub Pages picks it up in about a minute)' -ForegroundColor Green }
+  }
 }
 
 Write-Host ''
 Write-Host 'DECAY//PROTOCOL is online' -ForegroundColor Magenta
-Write-Host "  Dynamic arena pages : $url/arena"
-Write-Host "  Game on the server  : $url/"
-if ($pagesUrl) { Write-Host "  Static game (Pages) : $pagesUrl   (sees the new address after Pages rebuilds, about a minute)" }
+if ($publicUrl -ne $url) { Write-Host "  Permanent address   : $publicUrl" }
+Write-Host "  Dynamic arena pages : $publicUrl/arena"
+Write-Host "  Game on the server  : $publicUrl/"
+if ($pagesUrl) { Write-Host "  Static game (Pages) : $pagesUrl" }
+Write-Host "  Tunnel (changes)    : $url"
 Write-Host "  Logs                : $data"
 Write-Host '  Stop with           : ./stop-online.ps1'

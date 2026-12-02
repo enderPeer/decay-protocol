@@ -1,0 +1,11 @@
+{
+  "name": "decay-protocol-worker",
+  "private": true,
+  "description": "Permanent workers.dev front door for the DECAY//PROTOCOL arena server",
+  "scripts": {
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.170.0"
+  }
+}

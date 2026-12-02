@@ -9,17 +9,20 @@ crumbles over time. Nothing you build lasts forever.
 ## How it is hosted
 
 ```
- GitHub Pages (static)                     Host PC
- enderpeer.github.io/decay-protocol        ┌──────────────────────────────┐
- ┌────────────────────────┐   HTTPS        │ cloudflared quick tunnel     │
- │ the whole game         │ ─────────────▶ │   https://*.trycloudflare.com│
- │ reads online.json for  │  /api/...      │            │                 │
- │ the arena address      │                │ node server/server.js        │
- └────────────────────────┘                │   127.0.0.1:8787             │
-                                           │   /arena  (dynamic pages)    │
-                                           │   /api/*  (JSON)             │
-                                           └──────────────────────────────┘
+ GitHub Pages (static)       Cloudflare Worker (permanent)        Host PC
+ the whole game;             decay-protocol.decay-protocol-       ┌──────────────────────────────┐
+ reads online.json           worker.workers.dev                   │ cloudflared quick tunnel     │
+ ┌──────────────────┐ HTTPS  ┌───────────────────────┐  HTTPS     │   https://*.trycloudflare.com│
+ │ index.html, …    │ ─────▶ │ forwards every request│ ─────────▶ │            │                 │
+ │ online.json ─────┼──────▶ │ to the current tunnel │            │ node server/server.js        │
+ └──────────────────┘        └───────────────────────┘            │   127.0.0.1:8787             │
+                                                                   │   /arena  (dynamic pages)    │
+                                                                   │   /api/*  (JSON, rooms)      │
+                                                                   └──────────────────────────────┘
 ```
+
+**Permanent address:** https://decay-protocol.decay-protocol-worker.workers.dev (game at `/`,
+live leaderboard at `/arena`). It shows a friendly "server offline" page while the host PC is off.
 
 - **Static page**: GitHub Pages serves the game (`index.html`, `styles.css`, `art.js`,
   `engine.js`, `ui.js`, `arena-client.js`). Everything except the online arena works
@@ -27,18 +30,29 @@ crumbles over time. Nothing you build lasts forever.
 - **Dynamic pages**: `server/server.js` (Node, no dependencies) renders the live arena
   leaderboard, program pages and game replays, and offers a JSON API. It listens on
   `127.0.0.1` only; the Cloudflare tunnel is the only way in from the internet.
-- **Binding**: a quick tunnel gets a new random address on every start, so
-  `start-online.ps1` writes that address to `online.json` and pushes it. The Pages copy
-  of the game reads `online.json` to find the arena server.
+- **Binding**: a quick tunnel gets a new random address on every start. The Worker in
+  `worker/` hides that: `start-online.ps1` redeploys it with the new tunnel address, so
+  the address in `online.json` (which the Pages copy reads) never changes. A shared
+  secret lets the server trust the visitor IP the Worker passes on, so per-player rate
+  limits still work. Without the Worker, the script publishes the raw tunnel address.
 
 ## Running the online arena
 
 Needs Node.js 18+ and `cloudflared` on the PATH (`winget install Cloudflare.cloudflared`).
 
 ```powershell
-./start-online.ps1             # server + tunnel, then publish the address to GitHub Pages
-./start-online.ps1 -NoPublish  # same, without pushing online.json
+./start-online.ps1             # server + tunnel, then point the permanent address at it
+./start-online.ps1 -NoPublish  # same, without pushing online.json if it would change
 ./stop-online.ps1              # stop both
+./autostart.ps1                # run start-online.ps1 30 s after each Windows logon
+./autostart.ps1 -Remove        # undo that
+```
+
+One-time setup of the permanent address (already done on the host PC):
+
+```powershell
+cd worker; .\node_modules\.bin\wrangler.cmd login; cd ..   # after npm install in worker/
+./setup-worker.ps1
 ```
 
 The arena is only online while this PC is on and the script's processes are running.
@@ -90,3 +104,5 @@ wins plus half the draws, out of all games played. Each browser can keep up to 3
 | `online-client.js` | in-game Online 1v1 rooms |
 | `server/` | arena server, storage and server-rendered pages |
 | `start-online.ps1`, `stop-online.ps1` | run the server and tunnel |
+| `worker/` | Cloudflare Worker behind the permanent address |
+| `setup-worker.ps1`, `autostart.ps1` | one-time Worker setup; start at Windows logon |
