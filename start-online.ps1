@@ -69,9 +69,16 @@ $state | ConvertTo-Json | Set-Content $pidFile -Encoding utf8
 Write-Host "  tunnel: $url" -ForegroundColor Green
 
 Write-Host 'Waiting for the tunnel to answer...' -ForegroundColor Cyan
+# Ask Cloudflare's DNS (1.1.1.1) directly. Asking the local resolver this early would make it
+# cache "name not found" for the brand-new address, and then this PC could not open it for a while.
+$hostName = ([uri]$url).Host
 $reachable = $false
 for ($i = 0; $i -lt 45 -and -not $reachable; $i++) {
-  try { Invoke-RestMethod "$url/api/health" -TimeoutSec 5 | Out-Null; $reachable = $true } catch { Start-Sleep -Seconds 2 }
+  Start-Sleep -Seconds 2
+  try {
+    $ip = (Resolve-DnsName $hostName -Type A -Server 1.1.1.1 -ErrorAction Stop | Where-Object IPAddress | Select-Object -First 1).IPAddress
+    if ($ip -and ((curl.exe -s --max-time 8 --resolve "${hostName}:443:$ip" "$url/api/health") -match '"ok":true')) { $reachable = $true }
+  } catch {}
 }
 if ($reachable) { Write-Host '  reachable from the internet' -ForegroundColor Green }
 else { Write-Warning 'The tunnel is up but not answering yet. New quick tunnels usually start working within a minute.' }
