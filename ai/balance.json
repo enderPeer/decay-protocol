@@ -1,0 +1,10 @@
+[
+  {"label": "Old rules: every line costs 1 life", "rules": {"freeThoughts": 0, "drainHeal": 1}, "stepsPerTurn": 0.98, "thinkStepsPerChamp": 0, "avgRounds": 12.1, "moveEntropy": 1.43, "vsPure": 0.624},
+  {"label": "2 free lines per round", "rules": {"freeThoughts": 2, "drainHeal": 1}, "stepsPerTurn": 1.52, "thinkStepsPerChamp": 0.25, "avgRounds": 14.1, "moveEntropy": 1.49, "vsPure": 0.674},
+  {"label": "3 free lines per round", "rules": {"freeThoughts": 3, "drainHeal": 1}, "stepsPerTurn": 2.36, "thinkStepsPerChamp": 1.38, "avgRounds": 17, "moveEntropy": 1.41, "vsPure": 0.641},
+  {"label": "4 free lines per round", "rules": {"freeThoughts": 4, "drainHeal": 1}, "stepsPerTurn": 3.4, "thinkStepsPerChamp": 2.5, "avgRounds": 22.5, "moveEntropy": 1.32, "vsPure": 0.658},
+  {"label": "3 free lines, Drain heals half", "rules": {"freeThoughts": 3, "drainHeal": 0.5}, "stepsPerTurn": 1.69, "thinkStepsPerChamp": 0.38, "avgRounds": 17, "moveEntropy": 1.34, "vsPure": 0.629},
+  {"label": "4 free lines, Drain heals half", "rules": {"freeThoughts": 4, "drainHeal": 0.5}, "stepsPerTurn": 2.66, "thinkStepsPerChamp": 0.88, "avgRounds": 16.5, "moveEntropy": 1.25, "vsPure": 0.692},
+  {"label": "5 free lines, Drain heals half", "rules": {"freeThoughts": 5, "drainHeal": 0.5}, "stepsPerTurn": 2.88, "thinkStepsPerChamp": 2.38, "avgRounds": 16.9, "moveEntropy": 1.57, "vsPure": 0.691, "chosen": true},
+  {"label": "4 free lines, Drain heals nothing", "rules": {"freeThoughts": 4, "drainHeal": 0}, "stepsPerTurn": 3.32, "thinkStepsPerChamp": 2.63, "avgRounds": 19.6, "moveEntropy": 1.57, "vsPure": 0.737}
+]

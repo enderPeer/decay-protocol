@@ -9,6 +9,10 @@ const opColor = op => CATS[OPS[op].cat].color;
 const opBadge = op => badge(OPS[op].icon, opColor(op), 'opbadge');
 const moveBadge = (m, cls = 'mi') => badge(MOVES[m].key, MOVES[m].color, cls);
 const DIFF_NAME = ['', 'Easy', 'Medium', 'Hard'];
+/* The thinking-cost rule in words; RULES.freeThoughts comes from the balance study (engine.js). */
+const thinkRule = (short = false) => RULES.freeThoughts
+  ? (short ? `the first ${RULES.freeThoughts} lines each round are free, then every line costs 1 life` : `The first ${RULES.freeThoughts} lines your program runs each round are free; every line after that burns 1 life.`)
+  : (short ? 'every line costs 1 life' : 'Every line your program runs burns 1 life.');
 const diffBar = d => `<span class="diff" title="Difficulty: ${DIFF_NAME[d]}">${[1,2,3].map(k => `<i class="${k <= d ? 'on' : ''}"></i>`).join('')}</span>`;
 
 const G = {
@@ -36,6 +40,7 @@ function topbar(){
       <button class="btn ghost sm" data-a="home">${icon('home')} Home</button>
       <button class="btn ghost sm" data-a="online">${icon('users')} Online 1v1</button>
       <button class="btn ghost sm" data-a="arena">${icon('trophy')} Arena</button>
+      <button class="btn ghost sm" data-a="lab">${icon('cpu')} AI Lab</button>
       <button class="btn ghost sm" data-a="guide">${icon('book')} How to play</button>
     </nav>
   </header>`;
@@ -45,7 +50,7 @@ function topbar(){
 function renderHome(){
   const steps = [
     ['code', '#a78bfa', 'Write a program', 'Snap instruction cards together: LOAD what you see, IF something is true JUMP, then OUT a move. Your deck is the fighter.'],
-    ['cpu',  '#f87171', 'Thinking costs life', 'Every line your program runs burns 1 life. Clever beats long, and a loop that never decides thinks itself to death.'],
+    ['cpu',  '#f87171', 'Thinking costs life', `${thinkRule()} Clever beats long, and a loop that never decides thinks itself to death.`],
     ['rad',  '#e879f9', 'Everything decays', 'Cards are radioactive. They mutate and crumble over time, so keep your code running, REPAIR it, or adapt to what it becomes.'],
   ];
   return `${topbar()}<main class="page">
@@ -60,7 +65,10 @@ function renderHome(){
         </div>
         <p class="faint" style="font-size:13px;margin-top:12px">Quick match hands you a ready-made program against an easy bot. No setup needed.</p>
       </div>
-      <div class="hero-art">${heroArt()}</div>
+      <div class="hero-art">${window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? `<img class="hero-img" src="assets/bg/hero-render.webp" width="1600" height="900" alt="Three glowing program cards in front of a radiation symbol, one of them breaking apart">`
+        : `<video class="hero-img" src="assets/bg/hero-loop.webm" poster="assets/bg/hero-render.webp" width="1280" height="720" autoplay muted loop playsinline
+            aria-label="Three glowing program cards floating in front of a slowly turning radiation symbol, one of them breaking apart"></video>`}</div>
     </section>
 
     <div class="section-title"><h2>How it works</h2><button class="btn ghost sm" data-a="guide">Full rules ${icon('next')}</button></div>
@@ -70,7 +78,7 @@ function renderHome(){
 
     <div class="section-title"><h2>The eight moves</h2><span class="muted" style="font-size:14px">Rock-paper-scissors with a power dial</span></div>
     <div class="moves-grid">${MOVES.slice(1).map((m, k) => `
-      <div class="move-tile">${moveBadge(k + 1)}<div><b>${m.name}</b><span class="d">${m.short}</span></div></div>`).join('')}
+      <div class="move-tile"><span class="mt-art" style="--glow:${m.color}">${moveArt(m.key)}</span><div><b style="color:${m.color}">${m.name}</b><span class="d">${m.short}</span></div></div>`).join('')}
     </div>
 
     <div class="section-title"><h2>Pick a way to play</h2></div>
@@ -79,6 +87,7 @@ function renderHome(){
       <button class="card" data-a="bots">${badge('bot', '#7c5cff')}<h3>Versus a bot</h3><p>Pick one of six bot programs, then write your own to beat it.</p></button>
       <button class="card" data-a="pvp">${badge('users', '#22d3ee')}<h3>Two players</h3><p>Each of you writes a program in secret on this screen, then watch them fight.</p></button>
       <button class="card" data-a="online">${badge('users', '#f472b6')}<h3>Online 1v1</h3><p>Play a friend on another device: share a room code, lock in your programs, watch the duel.</p></button>
+      <button class="card" data-a="lab">${badge('cpu', '#34d399')}<h3>AI Lab</h3><p>Fight or watch bots that evolved by playing each other millions of times on a GPU cluster.</p></button>
       <button class="card" data-a="arena">${badge('trophy', '#fbbf24')}<h3>Online arena</h3><p>Upload your program to the live server and climb the shared leaderboard.</p></button>
     </div>
     <p class="footer">DECAY//PROTOCOL · a game about code, cost and entropy</p>
@@ -89,7 +98,8 @@ function renderHome(){
 function botCard(k){
   const b = PRESETS[k];
   return `<button class="card bot" data-a="pick-bot" data-bot="${k}">
-    <div class="head"><div class="avatar">${avatar(k)}</div>
+    <div class="bot-art">${avatar(k)}</div>
+    <div class="head">
       <div><h3 style="margin:0">${b.name}</h3>
       <div class="muted" style="font-size:12.5px;display:flex;gap:8px;align-items:center">${diffBar(b.diff)} ${DIFF_NAME[b.diff]} · ${b.make().length} card${b.make().length > 1 ? 's' : ''}</div></div>
     </div>
@@ -112,7 +122,8 @@ function renderBots(){
     <div class="bots">
       ${Object.keys(PRESETS).map(botCard).join('')}
       <button class="card bot" data-a="pick-bot" data-bot="random">
-        <div class="head"><div class="avatar">${avatar('random')}</div>
+        <div class="bot-art">${avatar('random')}</div>
+        <div class="head">
           <div><h3 style="margin:0">Mystery bot</h3><div class="muted" style="font-size:12.5px">Revealed when the fight starts</div></div></div>
         <div class="muted" style="font-size:14px">A random opponent from the roster. A good test for a program that should handle anything.</div>
         <div class="tags"><span class="pill">${icon('dice')} Surprise</span></div>
@@ -127,7 +138,7 @@ function renderGuide(){
   const sec = (id, ico, color, title, body) => `<section id="${id}" class="card">${''}<h2>${badge(ico, color, 'opbadge')} ${title}</h2>${body}</section>`;
   const round = [
     ['Both programs run', 'Each program starts at line 01. Registers A and B keep their values from last round.'],
-    ['Thinking costs life', 'Every line that runs costs 1 life, paid as it happens.'],
+    ['Thinking costs life', `${thinkRule()} The cost is paid as the lines run.`],
     ['A move is committed', `The first OUT reached commits a move and a power. Running off the end of the code, or hitting ${STEP_LIMIT} steps, means a Stall: no move at all.`],
     ['Moves resolve', 'Both moves hit at the same time. Damage and healing are applied.'],
     ['Decay ticks', 'Every card may decay, mutate or crumble. Any REPAIRs that ran this round are applied.'],
@@ -135,7 +146,7 @@ function renderGuide(){
   ];
   const beats = {1:['Feint, Focus','Guard, Counter'],2:['Strike, Drain','Feint'],3:['Guard, Counter','Strike'],4:['Strike, Drain','Feint, Focus, Heal'],5:['—','anything that hits (+50%)'],6:['—','pressure'],7:['Focus, Heal','Guard, Counter'],8:['—','—']};
   const tips = [
-    'Short programs are cheap. A 1-card program pays 1 life per round; a 10-card one can pay 10.',
+    `Thinking is cheap until it isn't: ${thinkRule(true)}. Keep the usual path short.`,
     'Put your most common path near the top so it costs fewer lines to reach an OUT.',
     'LOAD FOE_LAST plus IF lets you react to what the enemy just did.',
     'Code that never runs rots 3× faster than code that does. Trim dead branches.',
@@ -168,7 +179,7 @@ function renderGuide(){
             <div class="tl"><span class="dot">${icon('crack')}</span><div><b>At zero integrity it crumbles</b><span>The card leaves your program and every line below it moves up one.</span></div></div>
           </div>
           <p style="margin-top:12px"><b>Use it or lose it.</b> Lines that ran this round decay at half speed. Dead code that never runs decays 1.5× faster. Background radiation also rises ${RAD_GROWTH * 100}% every round.</p>
-          <p><b>REPAIR → n</b> restores line n to full integrity <i>and</i> to its original printed form, undoing mutations. Like any line, it costs 1 life to run.</p>`)}
+          <p><b>REPAIR → n</b> restores line n to full integrity <i>and</i> to its original printed form, undoing mutations. It counts as a line like any other.</p>`)}
         ${sec('g-tips', 'bulb', '#fbbf24', 'Tips', `<div class="tips">${tips.map(t => `<div class="tip">${icon('bulb')}<span>${t}</span></div>`).join('')}</div>`)}
       </div>
     </div>
@@ -178,8 +189,8 @@ function renderGuide(){
 /* ---------- two-player hand-over ---------- */
 function renderHandoff(){
   return `${topbar()}<main class="page"><div class="card handoff">
-    <div class="big">${icon('lock')}</div>
-    <span class="eyebrow">Two players · hand-over</span>
+    <img class="cardback" src="assets/bg/back.webp" width="384" height="512" alt="">
+    <span class="eyebrow">${icon('lock')} Two players · hand-over</span>
     <h1 style="margin:8px 0 6px">Pass the device to ${esc(G.names[1])}</h1>
     <p class="muted">${esc(G.names[0])}'s program is locked in and hidden. ${esc(G.names[0])}, look away while ${esc(G.names[1])} writes theirs.</p>
     <div class="cta" style="justify-content:center">
@@ -257,7 +268,7 @@ function renderBuild(){
       <p style="margin:0 0 14px">Add instructions from the library, or start from a ready-made program.</p>
       <div class="cta" style="justify-content:center;margin:0"><button class="btn sm" data-a="preset" data-k="mender">${icon('plus')} Self-Healing Mender</button><button class="btn sm" data-a="preset" data-k="ghost">${icon('plus')} Ghost-Step Feinter</button></div></div>`;
   const stab = Math.round(Math.max(0, Math.min(1, (A.avgHl - 4) / 6)) * 100);
-  const cost = A.firstOut < 0 ? '—' : `${A.firstOut + 1} life / round`;
+  const cost = A.firstOut < 0 ? '—' : `${thinkCost(A.firstOut + 1)} life / round`;
   const eyebrow = pvp ? `${icon('users')} Two players · editor ${i + 1} of 2` : `${icon('bot')} Versus a bot · step 2 of 2`;
   const title = pvp ? `<input class="textin" data-name="${i}" value="${esc(G.names[i])}" maxlength="18" aria-label="Your name" style="font-size:22px;font-weight:700;width:260px">` : 'Write your program';
   const opp = pvp || G.returnTo ? '' : `<span class="pill" style="padding:3px 12px 3px 3px;font-size:13px"><span class="avatar sm">${avatar(G.bot)}</span> vs ${esc(G.names[1])}</span>`;
@@ -271,7 +282,7 @@ function renderBuild(){
     <div class="build-grid">
       <aside class="card lib"><h3>${icon('plus')} Card library</h3><p class="muted" style="font-size:13px;margin:0 0 12px">Click a card to add it to the end of your program.</p>${groups}</aside>
       <section>
-        <div class="hint">${icon('info')}<span>Lines run top to bottom from <b>01</b> until an <b>OUT</b> commits a move. Use <b>LOAD</b> + <b>IF</b> to react to the fight. Every line that runs costs 1 life.</span></div>
+        <div class="hint">${icon('info')}<span>Lines run top to bottom from <b>01</b> until an <b>OUT</b> commits a move. Use <b>LOAD</b> + <b>IF</b> to react to the fight. ${thinkRule()}</span></div>
         ${A.issues.map(x => `<div class="hint warn">${icon('info')}<span>${x.text}</span></div>`).join('')}
         <div class="card" style="padding:14px"><div class="eyebrow" style="margin-bottom:10px">${icon('code')} ${pvp ? esc(G.names[i]) + '’s' : 'Your'} program · ${cards.length}/${MAX_CARDS} cards</div><div class="prog">${rows}</div></div>
       </section>
@@ -339,7 +350,8 @@ function moveCard(i){
   if(!c) return `<div class="mv ${G.busy ? 'thinking' : ''}"><div class="owner">${esc(P[i].name)}</div>
     <span class="big" style="background:var(--surface3);color:var(--faint)">${icon('cpu')}</span><div class="nm faint">${G.busy ? 'Thinking…' : 'Ready'}</div><div class="pw">&nbsp;</div></div>`;
   const M = MOVES[c.o[i].move];
-  return `<div class="mv ${c.fresh ? 'pop' : ''}"><div class="owner">${esc(P[i].name)}</div>${badge(M.key, M.color, 'big')}
+  const pic = MOVE_ART.has(M.key) ? `<span class="art" style="--glow:${M.color}">${moveArt(M.key)}</span>` : badge(M.key, M.color, 'big');
+  return `<div class="mv ${c.fresh ? 'pop' : ''}"><div class="owner">${esc(P[i].name)}</div>${pic}
     <div class="nm" style="color:${M.color}">${M.name}</div><div class="pw">power ${c.pw[i]}</div>
     ${c.dmg[i] ? `<span class="dmg minus">−${c.dmg[i]}</span>` : ''}${c.heal[i] ? `<span class="dmg plus">+${c.heal[i]}</span>` : ''}</div>`;
 }
@@ -371,8 +383,8 @@ function overModal(){
 function renderBattle(){
   const c = G.clash, over = G.over, rad = (1 + G.round * RAD_GROWTH).toFixed(2);
   const notes = c ? c.notes.map(t => `<div class="note">${icon('info')}<span>${esc(t)}</span></div>`).join('')
-    : `<div class="note">${icon('info')}<span>${G.round ? 'Both programs are thinking…' : 'Press <b>Run round</b> to execute both programs. Each highlighted line costs its owner 1 life.'}</span></div>`;
-  return `${topbar()}<main class="page wide">
+    : `<div class="note">${icon('info')}<span>${G.round ? 'Both programs are thinking…' : `Press <b>Run round</b> to execute both programs. Each highlighted line is a thought: ${thinkRule(true)}.`}</span></div>`;
+  return `${topbar()}<main class="page wide battle-bg">
     <div class="battle-bar">
       <button class="btn ghost sm" data-a="leave">${icon('back')} Leave</button>
       <div class="round-info"><span class="eyebrow">Round</span><span class="r">${G.round}<span class="faint" style="font-size:14px"> / ${MAX_ROUNDS}</span></span>
@@ -444,15 +456,15 @@ async function playRound(){
       document.querySelectorAll(`#code-${i} .cl.active`).forEach(e => e.classList.remove('active'));
       const el = document.getElementById(`cl-${i}-${r[i].trace[k]}`);
       if(el) el.classList.add('active', 'ran');
-      setLife(i, start[i] - (k + 1));
+      setLife(i, start[i] - thinkCost(k + 1));
     }
     await sleep(G.speed);
   }
   for(const i of [0, 1]){
     const p = P[i], t = r[i].trace.length;
-    p.life = start[i] - t; p.regs = r[i].regs; p.ranIds = r[i].executed; p.st.think += t;
+    p.life = start[i] - r[i].cost; p.regs = r[i].regs; p.ranIds = r[i].executed; p.st.think += r[i].cost;
     const what = r[i].out ? `<b style="color:${MOVES[r[i].out.move].color}">${MOVES[r[i].out.move].name}</b> ×${r[i].out.raw}` : `<span style="color:var(--red)">${r[i].reason}</span>`;
-    addLog('think', `<b>${esc(p.name)}</b> thought ${t} step${t === 1 ? '' : 's'} (−${t} life) → ${what}`);
+    addLog('think', `<b>${esc(p.name)}</b> thought ${t} step${t === 1 ? '' : 's'} (−${r[i].cost} life) → ${what}`);
   }
   const thinkDead = [0, 1].filter(i => r[i].died);
   if(thinkDead.length){

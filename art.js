@@ -125,7 +125,19 @@ const AVATARS = {
        <text x="32" y="42" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="24" font-weight="800" fill="#1e1a3d">?</text></g>
        <circle cx="50" cy="13" r="2" fill="#e879f9"/><circle cx="12" cy="51" r="1.6" fill="#22d3ee"/><circle cx="54" cy="46" r="1.3" fill="#fbbf24"/>`,
 };
-function avatar(key){ return `<svg viewBox="0 0 64 64" aria-hidden="true">${AVATARS[key] || AVATARS.random}</svg>`; }
+/* Portraits and move art were generated with Z-Image-Turbo on the GPU cluster (cluster/gen-images.py).
+   The SVG drawings above stay as the fallback for anything without a picture. */
+let ASSET_BASE = '';                     // '' next to index.html; the server pages use '/'
+const setAssetBase = b => { ASSET_BASE = b; };
+const asset = p => `${ASSET_BASE}assets/${p}`;
+const PORTRAITS = new Set(['burn', 'ghost', 'leech', 'chameleon', 'mender', 'siphon', 'random', 'p1', 'p2',
+                           'champ1', 'champ2', 'champ3', 'champ4', 'champ5', 'champ6']);
+const MOVE_ART = new Set(['strike', 'guard', 'feint', 'counter', 'focus', 'heal', 'drain', 'yield']);
+function avatar(key){
+  if(PORTRAITS.has(key)) return `<img src="${asset('portraits/' + key + '.webp')}" alt="" loading="lazy" decoding="async">`;
+  return `<svg viewBox="0 0 64 64" aria-hidden="true">${AVATARS[key] || AVATARS.random}</svg>`;
+}
+const moveArt = key => MOVE_ART.has(key) ? `<img src="${asset('moves/' + key + '.webp')}" alt="" loading="lazy" decoding="async">` : '';
 
 /* ---- hero illustration for the welcome screen ---- */
 const ART_MONO = 'font-family="Cascadia Code,Consolas,monospace"';
@@ -168,4 +180,4 @@ function heroArt(){
 }
 
 /* Lets Node (the arena server) reuse the artwork. Browsers ignore it. */
-if(typeof module !== 'undefined' && module.exports){ module.exports = {ICONS, icon, AVATARS, avatar, heroArt, TREFOIL}; }
+if(typeof module !== 'undefined' && module.exports){ module.exports = {ICONS, icon, AVATARS, avatar, moveArt, MOVE_ART, setAssetBase, heroArt, TREFOIL}; }

@@ -23,6 +23,8 @@ const STATIC = {
   '/ui.js':           ['ui.js', 'text/javascript; charset=utf-8'],
   '/arena-client.js': ['arena-client.js', 'text/javascript; charset=utf-8'],
   '/online-client.js':['online-client.js', 'text/javascript; charset=utf-8'],
+  '/ai-lab.js':       ['ai-lab.js', 'text/javascript; charset=utf-8'],
+  '/champions.js':    ['champions.js', 'text/javascript; charset=utf-8'],
   '/online.json':     ['online.json', 'application/json; charset=utf-8'],
 };
 // Shared with the workers.dev front door (see worker/). Only requests carrying it may tell us
@@ -50,10 +52,10 @@ function send(res, status, type, body, extra = {}){
 }
 const json = (res, status, obj) => send(res, status, 'application/json; charset=utf-8', JSON.stringify(obj), {'Cache-Control':'no-store'});
 const html = (res, status, body) => send(res, status, 'text/html; charset=utf-8', body, {'Content-Security-Policy':CSP, 'Cache-Control':'no-store'});
-function sendStatic(res, [file, type]){
+function sendStatic(res, [file, type], cache = 'no-cache'){
   fs.readFile(path.join(ROOT, file), (err, data) => {
     if(err) return send(res, 404, 'text/plain; charset=utf-8', 'Not found');
-    send(res, 200, type, data, {'Cache-Control':'no-cache', ...(type.startsWith('text/html') ? {'Content-Security-Policy':CSP} : {})});
+    send(res, 200, type, data, {'Cache-Control':cache, ...(type.startsWith('text/html') ? {'Content-Security-Policy':CSP} : {})});
   });
 }
 function cors(res){
@@ -125,6 +127,7 @@ const server = http.createServer(async (req, res) => {
     if(req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'text/plain; charset=utf-8', 'Method not allowed');
     if(limited('page:' + ip, 240, 60000)) return send(res, 429, 'text/plain; charset=utf-8', 'Too many requests');
     if(STATIC[p]) return sendStatic(res, STATIC[p]);
+    if(/^\/assets\/(portraits|moves|bg)\/[a-z0-9-]+\.(webp|webm)$/.test(p)) return sendStatic(res, [p.slice(1), p.endsWith('.webm') ? 'video/webm' : 'image/webp'], 'public, max-age=86400');
     if(p === '/arena' || p === '/arena/') return html(res, 200, pages.leaderboard(arena.standings()));
     let m;
     if((m = p.match(new RegExp(`^/arena/p/${ID}$`)))){

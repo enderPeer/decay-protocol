@@ -1,0 +1,176 @@
+{
+  "styles": {
+    "portrait": "stylized 3D character portrait for a sci-fi card game, head and shoulders, centered, facing the viewer, dark navy blue background with soft violet and cyan rim light, glossy toy-like materials, high quality render, crisp details, no text, no watermark",
+    "icon": "glowing neon ability icon for a sci-fi card game, one single centered symbol, plain dark navy background, volumetric glow, clean bold shapes, high contrast, no text, no letters, no watermark",
+    "bg": "cinematic digital art, dark navy and deep violet palette, moody lighting, high detail, no characters, no text, no watermark",
+    "object": "sci-fi game illustration of a single object, centered, seen at a three-quarter angle, plain dark navy background, dramatic glow, no text, no letters, no numbers, no symbols, no watermark"
+  },
+  "jobs": [
+    {
+      "id": "portrait-burn",
+      "style": "portrait",
+      "prompt": "a small angry robot whose head is a burning furnace, bright orange flames rising from the top of its head, red metal armor, slanted glowing yellow eyes, a grille mouth"
+    },
+    {
+      "id": "portrait-ghost",
+      "style": "portrait",
+      "prompt": "a playful ghost-shaped robot made of translucent glowing amber light, wavy bottom edge, one round dark eye and one winking eye, faint speed lines behind it"
+    },
+    {
+      "id": "portrait-leech",
+      "style": "portrait",
+      "prompt": "a round pink robot with a looped antenna on top, a dark visor with two glowing pink eyes, tiny white fangs, glossy magenta plating"
+    },
+    {
+      "id": "portrait-chameleon",
+      "style": "portrait",
+      "prompt": "a green robotic chameleon head with one big spiral eye, iridescent color-shifting scales with small cyan, violet and yellow spots, a spiky crest"
+    },
+    {
+      "id": "portrait-mender",
+      "style": "portrait",
+      "prompt": "a friendly round blue medic robot with gentle smiling arc eyes, rosy cheek lights, a green medical cross badge on its head"
+    },
+    {
+      "id": "portrait-siphon",
+      "style": "portrait",
+      "prompt": "a cyan battery-shaped robot with a yellow lightning bolt emblem on its front, small glowing eyes in a charge window, a battery terminal on top"
+    },
+    {
+      "id": "portrait-random",
+      "style": "portrait",
+      "prompt": "a mysterious robot silhouette hidden in shadow holding up a glowing violet dice with a question mark on it, purple haze"
+    },
+    {
+      "id": "portrait-p1",
+      "style": "portrait",
+      "prompt": "a hacker wearing a sleek violet helmet with a dark reflective visor and a cyan light strip, a small antenna with a pink light"
+    },
+    {
+      "id": "portrait-p2",
+      "style": "portrait",
+      "prompt": "a hacker wearing a sleek cyan helmet with a dark reflective visor and a violet light strip, a small antenna with an amber light"
+    },
+    {
+      "id": "portrait-champ1",
+      "style": "portrait",
+      "prompt": "an evolved battle AI: a sleek chrome robot head with a single wide red visor slit and radioactive green cracks glowing through its armor"
+    },
+    {
+      "id": "portrait-champ2",
+      "style": "portrait",
+      "prompt": "an evolved battle AI: a crystalline robot head made of shifting violet glass shards with a bright white core visible inside"
+    },
+    {
+      "id": "portrait-champ3",
+      "style": "portrait",
+      "prompt": "an evolved battle AI: a heavy armored robot head with mismatched mutated plates, one big glowing cyan eye, steam vents"
+    },
+    {
+      "id": "portrait-champ4",
+      "style": "portrait",
+      "prompt": "an evolved battle AI: a skeletal robot head with exposed circuitry glowing amber and a crown of thin antennas"
+    },
+    {
+      "id": "portrait-champ5",
+      "style": "portrait",
+      "prompt": "an evolved battle AI: a smooth white ceramic robot mask with a cracked surface leaking magenta light, calm expression"
+    },
+    {
+      "id": "portrait-champ6",
+      "style": "portrait",
+      "prompt": "an evolved battle AI: a spider-like robot head with eight small glowing green eyes and a radiation trefoil engraved on its forehead"
+    },
+    {
+      "id": "move-strike",
+      "style": "icon",
+      "prompt": "a sharp red energy sword slashing diagonally, red and orange light"
+    },
+    {
+      "id": "move-guard",
+      "style": "object",
+      "prompt": "a translucent blue force-field shield shaped like a hexagon, glowing cyan edges, energy ripples on its surface",
+      "seeds": [
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "id": "move-feint",
+      "style": "icon",
+      "prompt": "a ghostly yellow afterimage arrow dashing in a curve around a block, amber light"
+    },
+    {
+      "id": "move-counter",
+      "style": "icon",
+      "prompt": "two curved violet arrows bouncing back off a mirror plane, violet light"
+    },
+    {
+      "id": "move-focus",
+      "style": "icon",
+      "prompt": "a floating cyan diamond crystal charging with energy, cyan light"
+    },
+    {
+      "id": "move-heal",
+      "style": "icon",
+      "prompt": "a heart made of green glowing nanites with a plus sign, green light"
+    },
+    {
+      "id": "move-drain",
+      "style": "icon",
+      "prompt": "a glowing crimson and pink stream of life energy spiraling into a small bright orb, swirl of particles, pink light",
+      "seeds": [
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "move-yield",
+      "style": "object",
+      "prompt": "a tattered plain white cloth flag on a thin metal pole, slightly glowing, fading into grey digital static",
+      "seeds": [
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "id": "bg-arena",
+      "style": "bg",
+      "w": 1536,
+      "h": 864,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "prompt": "a vast dark cyberpunk digital arena seen from a low angle, a floor of glowing violet and cyan circuit grid lines fading into fog, a faint magenta radiation symbol glowing in the far sky, wide shot"
+    },
+    {
+      "id": "bg-hero",
+      "style": "bg",
+      "w": 1536,
+      "h": 864,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "prompt": "abstract dark space with soft violet and magenta nebula glow and faint glowing circuit lines, minimal and calm, website hero background"
+    },
+    {
+      "id": "card-back",
+      "style": "bg",
+      "w": 768,
+      "h": 1024,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "prompt": "an ornate sci-fi playing card back design, perfectly symmetric, a radiation trefoil emblem in the center, violet and magenta glowing circuitry on dark navy, thin border"
+    }
+  ]
+}

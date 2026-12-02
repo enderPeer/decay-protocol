@@ -1,0 +1,3 @@
+# shell and python scripts run on the Linux GPU rigs: keep LF endings
+*.sh text eol=lf
+*.py text eol=lf

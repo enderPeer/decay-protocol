@@ -4,5 +4,7 @@ server/data/
 # local tool settings
 .claude/
 node_modules/
+# local self-play runs (the cluster keeps the real ones; champions.js holds the results)
+ai/runs/
 # wrangler's local build/cache folder
 worker/.wrangler/

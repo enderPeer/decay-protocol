@@ -190,7 +190,33 @@ function load(){
     if(e.code !== 'ENOENT') console.error('Could not read arena data, starting fresh:', e.message);
   }
   if(!db.programs.length) seedHouse();
+  // Results only mean something under the rules they were played with: replay everything after a rules change.
+  const rulesKey = JSON.stringify(E.RULES);
+  if(db.rulesKey !== rulesKey){
+    const all = db.programs;
+    db.programs = []; db.results = {};
+    for(const p of all){ runAgainstAll(p); db.programs.push(p); }
+    db.rulesKey = rulesKey;
+    save();
+    console.log(`Rules changed: replayed ${Object.keys(db.results).length} pairings under ${rulesKey}`);
+  }
+  syncChampions();
   return info();
+}
+// The self-play champions (champions.js) join the arena as house bots.
+function syncChampions(){
+  let C;
+  try{ C = require('../champions.js'); }catch(e){ return; }
+  let changed = false;
+  for(const c of C.list || []){
+    const id = 'h' + c.key, have = byId(id);
+    if(have && have.name === c.name && JSON.stringify(have.cards) === JSON.stringify(c.cards)) continue;
+    if(have){ db.programs = db.programs.filter(p => p !== have); removeResults(id); }
+    const p = {id, name:c.name, author:'Evolved on the cluster', owner:'house', avatar:c.key, house:true,
+               cards:validateCards(c.cards), created:new Date().toISOString()};
+    runAgainstAll(p); db.programs.push(p); changed = true;
+  }
+  if(changed) save();
 }
 
 module.exports = {ArenaError, GAMES_PER_PAIR, load, info, standings, getProgram, addProgram, deleteProgram, replay, validateCards, toCards};

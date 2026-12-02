@@ -1,8 +1,9 @@
 # DECAY//PROTOCOL
 
 A programmable card battler. Your deck is a tiny program that fights another program:
-every instruction it runs costs life, and every card is radioactive, so it mutates and
-crumbles over time. Nothing you build lasts forever.
+thinking costs life (the first 5 instructions each round are free, every one after that
+costs 1 life), and every card is radioactive, so it mutates and crumbles over time.
+Nothing you build lasts forever.
 
 **Play:** https://enderpeer.github.io/decay-protocol/
 
@@ -69,6 +70,32 @@ live in memory and expire after two idle hours.
 
 (Two players on one screen still works offline via **Two players** on the home page.)
 
+## AI Lab: bots that taught themselves
+
+`ai/evolve.js` evolves programs by self-play with the game's own engine (Node worker
+threads, one "island" per machine). Fitness is the score against the house bots plus a
+**hall of fame** of earlier champions; a newcomer only enters the hall of fame by beating
+the recent champions (60% on average, and the newest one head to head), so every
+generation trains against the best so far. Islands exchange their newest champions.
+`ai/tournament.js` plays a large round robin of all hall-of-fame entrants and writes the 6
+best distinct programs to `champions.js`. They appear in the opponent picker, as house
+bots in the online arena, and in the **AI Lab** screen (fight them, or watch two of them
+play each other).
+
+**The balance study changed the rules.** Running the same evolution under different rules
+(`cluster/balance-study.sh`, measured with `ai/analyze.js`, results in `ai/balance.json`)
+showed that with "every line costs 1 life" the winners never thought at all: every
+champion was a blind `OUT`. With the first 5 lines per round free, evolved programs read
+the fight and branch; halving Drain's healing kept Drain from dominating long games.
+
+## Art pipeline (GPU cluster)
+
+- `cluster/setup-art.sh`: Blender 4.5 LTS and Z-Image-Turbo (Apache-2.0) in a user venv.
+- `cluster/gen-images.py` + `cluster/art-prompts.json`: portraits, move art, backgrounds.
+- `cluster/contact-sheet.py`, `cluster/select-art.py`: review seeds, export WebP to `assets/`.
+- `cluster/blender/hero.py`: the home page hero, rendered with Cycles on the GPU using
+  the generated move art as card textures.
+
 ## The arena
 
 Upload a program from the in-game **Arena** screen. It plays every other program 8 times
@@ -102,6 +129,10 @@ wins plus half the draws, out of all games played. Each browser can keep up to 3
 | `ui.js` | screens: home, opponents, editor, battle, rulebook |
 | `arena-client.js` | in-game Arena screen |
 | `online-client.js` | in-game Online 1v1 rooms |
+| `ai-lab.js`, `champions.js` | AI Lab screen; the evolved champions (generated) |
+| `ai/` | self-play evolution, analysis, final tournament, balance study results |
+| `cluster/` | GPU-cluster scripts: art toolchain, image generation, Blender, training |
+| `assets/` | generated portraits, move art and backgrounds (WebP) |
 | `server/` | arena server, storage and server-rendered pages |
 | `start-online.ps1`, `stop-online.ps1` | run the server and tunnel |
 | `worker/` | Cloudflare Worker behind the permanent address |

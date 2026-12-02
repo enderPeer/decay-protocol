@@ -2,7 +2,15 @@
    ENGINE — rules, interpreter, combat and radioactive decay.
    No DOM access in here.
    ============================================================ */
-const DECAY_SCALE = 0.55;   // global knob: how radioactive cards are
+const DECAY_SCALE = 0.55;   // default for RULES.decayScale: how radioactive cards are
+/* Tunable rules (the balance study on the cluster tries different values).
+   freeThoughts: instructions per round that cost no life; decayScale: decay speed. */
+// Defaults chosen by the balance study on the GPU cluster (ai/balance.json): with 5 free thoughts
+// evolved programs actually read the fight and branch, and a half-strength Drain heal keeps Drain
+// from dominating long games. drainHeal: share of Drain damage that is healed.
+const RULES = {freeThoughts:5, decayScale:DECAY_SCALE, drainHeal:0.5};
+function setRules(r){ Object.assign(RULES, r || {}); }
+const thinkCost = steps => Math.max(0, steps - RULES.freeThoughts);
 const START_LIFE = 60, CAP = 5, STEP_LIMIT = 40, MAX_ROUNDS = 25, MAX_CARDS = 14,
       MAX_INTEG = 3, FOCUS_MAX = 12, RAD_GROWTH = 0.04, FOCUS_EVAP = 0.10;
 
@@ -14,7 +22,7 @@ const MOVES = [
   {key:'counter', name:'Counter', color:'#a78bfa', short:'Reflect a Strike or Drain back, plus X.'},
   {key:'focus',   name:'Focus',   color:'#22d3ee', short:'Store X focus (max 5 per round). Take +50% damage.'},
   {key:'heal',    name:'Heal',    color:'#34d399', short:'Turn up to X stored focus into life.'},
-  {key:'drain',   name:'Drain',   color:'#f472b6', short:'Deal X/2 and heal by what you dealt.'},
+  {key:'drain',   name:'Drain',   color:'#f472b6', short:'Deal X/2 and heal half of what you dealt.'},
   {key:'yield',   name:'Yield',   color:'#94a3b8', short:'Surrender, keeping half your life.'},
 ];
 const VARS = ['MY_LIFE','FOE_LIFE','MY_FOCUS','FOE_FOCUS','ROUND','FOE_LAST','FOE_POW','MY_LAST','RAND'];
@@ -133,7 +141,7 @@ function exec(p, ctx){
   const val = v => (v === 'A' || v === 'B') ? regs[v] : v;
   let pc = 0, out = null, reason = '';
   while(true){
-    if(trace.length >= budget){ reason = 'thought itself to death'; break; }
+    if(thinkCost(trace.length) >= budget){ reason = 'thought itself to death'; break; }
     if(trace.length >= STEP_LIMIT){ reason = 'overheated (step limit)'; break; }
     if(pc < 0 || pc >= cards.length){ reason = cards.length ? 'ran off the end of its code' : 'has no code left'; break; }
     const c = cards[pc], f = c.f;
@@ -151,7 +159,8 @@ function exec(p, ctx){
     }
     if(out) break;
   }
-  return {trace, out, reason, executed, regs, repairs, died: trace.length >= budget};
+  const cost = thinkCost(trace.length);
+  return {trace, out, reason, executed, regs, repairs, cost, died: cost >= budget};
 }
 
 /* Power up to CAP is free; anything above CAP is paid 1:1 from stored focus. */
@@ -181,7 +190,7 @@ function resolve(P, o){
     } else if(mi === 7){
       let d = Math.ceil(pi / 2);
       if(mj === 4){ dmg[i] += d + pj; notes.push(`${D} countered the Drain: ${d}+${pj} reflected.`); }
-      else { if(mj === 2) d = Math.max(0, d - 2*pj); dmg[j] += d; heal[i] += d; }
+      else { if(mj === 2) d = Math.max(0, d - 2*pj); dmg[j] += d; heal[i] += Math.ceil(d * RULES.drainHeal); }
     } else if(mi === 6){ heal[i] += pi; }
     else if(mi === 4 && mj !== 1 && mj !== 7){ notes.push(`${A}'s Counter had nothing to reflect.`); }
   }
@@ -225,7 +234,7 @@ function decayPlayer(p, round){
   const rad = 1 + round * RAD_GROWTH, events = [], who = `<b>${esc(p.name)}</b>`;
   p.cards.forEach((c, idx) => {
     const base = 1 - Math.pow(0.5, 1 / OPS[c.op].hl);
-    const prob = DECAY_SCALE * base * (p.ranIds.has(c.id) ? 0.5 : 1.5) * rad;
+    const prob = RULES.decayScale * base * (p.ranIds.has(c.id) ? 0.5 : 1.5) * rad;
     if(R() >= prob) return;
     c.integ--;
     const before = fmt(c);
@@ -290,7 +299,7 @@ function runMatch(cardsA, cardsB, opts = {}){
       const r = [exec(P[0], ctxFor(P[0], P[1], round)), exec(P[1], ctxFor(P[1], P[0], round))];
       for(const i of [0, 1]){
         const p = P[i], t = r[i].trace.length;
-        p.life -= t; p.regs = r[i].regs; p.ranIds = r[i].executed; p.st.think += t;
+        p.life -= r[i].cost; p.regs = r[i].regs; p.ranIds = r[i].executed; p.st.think += r[i].cost;
       }
       const rec = opts.record ? {round, steps:r.map(x => x.trace.length), out:r.map(x => x.out ? x.out.move : 0),
                                   why:r.map(x => x.out ? '' : x.reason), pw:[0, 0], dmg:[0, 0], heal:[0, 0], notes:[], events:[]} : null;
@@ -319,7 +328,7 @@ function runMatch(cardsA, cardsB, opts = {}){
 
 /* Lets Node (the arena server) load this same file. Browsers ignore it. */
 if(typeof module !== 'undefined' && module.exports){
-  module.exports = {START_LIFE, CAP, STEP_LIMIT, MAX_ROUNDS, MAX_CARDS, MAX_INTEG, FOCUS_MAX, RAD_GROWTH,
+  module.exports = {RULES, setRules, thinkCost, START_LIFE, CAP, STEP_LIMIT, MAX_ROUNDS, MAX_CARDS, MAX_INTEG, FOCUS_MAX, RAD_GROWTH,
     MOVES, VARS, VAR_DESC, CONDS, CATS, OPS, PRESETS, mk, clone, fmt, pad, esc, plain, isMutated,
     newPlayer, exec, resolve, decayPlayer, applyRepairs, runMatch, useRng, hashSeed, mulberry32};
 }

@@ -346,3 +346,38 @@ a.who:hover b{color:var(--violet2)}
 .build-head h1.roomcode{font:800 46px var(--mono);letter-spacing:.2em}
 .codein{text-transform:uppercase;letter-spacing:.25em;font-weight:700;font-size:18px}
 @media (max-width:860px){.online-grid,.seats{grid-template-columns:minmax(0,1fr)}.build-head h1.roomcode{font-size:34px}}
+
+/* ---------- generated art (Z-Image-Turbo + Blender on the GPU cluster) ---------- */
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar.xl{width:76px;height:76px}
+.hero-art{position:relative}
+.hero-img{width:100%;height:auto;display:block;border-radius:22px;box-shadow:0 30px 80px -20px rgba(124,92,255,.55),0 0 0 1px rgba(155,133,255,.22)}
+.move-tile .mt-art{width:56px;height:56px;border-radius:14px;overflow:hidden;flex:none;box-shadow:0 0 18px -6px var(--glow),0 0 0 1px var(--border)}
+.move-tile .mt-art img,.thumb img,.mv .art img{width:100%;height:100%;object-fit:cover;display:block}
+.mv .art{display:block;width:92px;height:92px;margin:0 auto 8px;border-radius:20px;overflow:hidden;box-shadow:0 0 28px -4px var(--glow),0 0 0 1px rgba(255,255,255,.08)}
+.mv.pop .art{animation:pop .45s ease-out}
+.thumb{width:36px;height:36px;border-radius:9px;overflow:hidden;display:inline-block;flex:none}
+.battle-bg::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(11,16,32,.5),rgba(11,16,32,.93) 65%),url(assets/bg/arena.webp) center top/cover no-repeat}
+.cardback{width:150px;height:auto;border-radius:14px;box-shadow:0 20px 50px -10px rgba(232,121,249,.45);margin:0 auto 16px;display:block}
+.bot{padding:0;overflow:hidden;gap:10px}
+.bot>*:not(.bot-art){margin-left:16px;margin-right:16px}
+.bot>*:last-child{margin-bottom:16px}
+.bot-art{position:relative;height:170px;overflow:hidden;background:var(--bg2)}
+.bot-art img,.bot-art svg{width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block;transition:transform .35s ease}
+.bot-art::after{content:'';position:absolute;inset:auto 0 0 0;height:60px;background:linear-gradient(transparent,var(--surface))}
+.bot:hover .bot-art img{transform:scale(1.06)}
+
+/* ---------- AI Lab ---------- */
+.lab-charts{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.chart{width:100%;height:auto;display:block;font-family:var(--mono)}
+.legend{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-right:14px}
+.legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.champ{padding:0;overflow:hidden;display:flex;flex-direction:column}
+.champ-body{padding:14px 16px 16px}
+.rankbadge{position:absolute;top:10px;left:10px;z-index:1;font:800 14px var(--mono);padding:3px 9px;border-radius:99px;background:rgba(11,16,32,.8);border:1px solid var(--violet2);color:var(--text)}
+table.tbl tr.chosen td{background:rgba(52,211,153,.07)}
+@media (max-width:860px){.lab-charts{grid-template-columns:minmax(0,1fr)}}
+
+@media (max-width:520px){.brand>span:last-child{display:none}.nav{gap:0}.topbar{gap:8px}}
+@media (max-width:860px){.lb{display:block;overflow-x:auto}.scorebar{min-width:0}.scorebar .meter{display:none}.who b{max-width:150px}}

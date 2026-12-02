@@ -2,6 +2,7 @@
 'use strict';
 const E = require('../engine.js');
 const A = require('../art.js');
+A.setAssetBase('/');   // pages live under /arena/..., so asset paths must start at the root
 const { esc, pad, MOVES, OPS, CATS } = E;
 
 const PAGES_URL = process.env.PAGES_URL || 'https://enderpeer.github.io/decay-protocol/';
