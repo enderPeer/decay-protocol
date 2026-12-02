@@ -193,4 +193,4 @@ function load(){
   return info();
 }
 
-module.exports = {ArenaError, GAMES_PER_PAIR, load, info, standings, getProgram, addProgram, deleteProgram, replay};
+module.exports = {ArenaError, GAMES_PER_PAIR, load, info, standings, getProgram, addProgram, deleteProgram, replay, validateCards, toCards};

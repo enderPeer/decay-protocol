@@ -34,6 +34,7 @@ function topbar(){
     <button class="brand" data-a="home" aria-label="DECAY//PROTOCOL home"><span class="logo">${icon('rad')}</span><span>DECAY<b>//</b>PROTOCOL</span></button>
     <nav class="nav">
       <button class="btn ghost sm" data-a="home">${icon('home')} Home</button>
+      <button class="btn ghost sm" data-a="online">${icon('users')} Online 1v1</button>
       <button class="btn ghost sm" data-a="arena">${icon('trophy')} Arena</button>
       <button class="btn ghost sm" data-a="guide">${icon('book')} How to play</button>
     </nav>
@@ -77,6 +78,7 @@ function renderHome(){
       <button class="card" data-a="quick">${badge('play', '#34d399')}<h3>Quick match</h3><p>Jump straight in with a starter program against an easy bot.</p></button>
       <button class="card" data-a="bots">${badge('bot', '#7c5cff')}<h3>Versus a bot</h3><p>Pick one of six bot programs, then write your own to beat it.</p></button>
       <button class="card" data-a="pvp">${badge('users', '#22d3ee')}<h3>Two players</h3><p>Each of you writes a program in secret on this screen, then watch them fight.</p></button>
+      <button class="card" data-a="online">${badge('users', '#f472b6')}<h3>Online 1v1</h3><p>Play a friend on another device: share a room code, lock in your programs, watch the duel.</p></button>
       <button class="card" data-a="arena">${badge('trophy', '#fbbf24')}<h3>Online arena</h3><p>Upload your program to the live server and climb the shared leaderboard.</p></button>
     </div>
     <p class="footer">DECAY//PROTOCOL · a game about code, cost and entropy</p>
@@ -258,13 +260,13 @@ function renderBuild(){
   const cost = A.firstOut < 0 ? '—' : `${A.firstOut + 1} life / round`;
   const eyebrow = pvp ? `${icon('users')} Two players · editor ${i + 1} of 2` : `${icon('bot')} Versus a bot · step 2 of 2`;
   const title = pvp ? `<input class="textin" data-name="${i}" value="${esc(G.names[i])}" maxlength="18" aria-label="Your name" style="font-size:22px;font-weight:700;width:260px">` : 'Write your program';
-  const opp = pvp ? '' : `<span class="pill" style="padding:3px 12px 3px 3px;font-size:13px"><span class="avatar sm">${avatar(G.bot)}</span> vs ${esc(G.names[1])}</span>`;
+  const opp = pvp || G.returnTo ? '' : `<span class="pill" style="padding:3px 12px 3px 3px;font-size:13px"><span class="avatar sm">${avatar(G.bot)}</span> vs ${esc(G.names[1])}</span>`;
   return `${topbar()}<main class="page wide">
     <button class="btn ghost sm" data-a="build-back">${icon('back')} Back</button>
     <div class="build-head">
       <div><span class="eyebrow">${eyebrow}</span><h1>${title}</h1></div>
       <div class="cta" style="margin:0;align-items:center">${opp}
-        <button class="btn primary lg" data-a="start">${pvp && i === 0 ? icon('lock') + ' Lock in & pass' : icon('play') + ' Start battle'}</button></div>
+        <button class="btn primary lg" data-a="start">${G.returnTo === 'online' ? icon('users') + ' Back to room' : pvp && i === 0 ? icon('lock') + ' Lock in & pass' : icon('play') + ' Start battle'}</button></div>
     </div>
     <div class="build-grid">
       <aside class="card lib"><h3>${icon('plus')} Card library</h3><p class="muted" style="font-size:13px;margin:0 0 12px">Click a card to add it to the end of your program.</p>${groups}</aside>
@@ -311,7 +313,8 @@ function codeLine(i, p, c, idx){
 function fighter(i){
   const p = G.players[i], pct = Math.max(0, p.life / START_LIFE * 100), low = p.life < START_LIFE * .25;
   const pips = Array.from({length:Math.max(5, p.focus)}, (_, k) => `<i class="${k < p.focus ? 'on' : ''}"></i>`).join('');
-  const role = G.mode === 'ai' ? (i === 0 ? 'Your program' : 'Bot program') : `Player ${i + 1}`;
+  const role = G.mode === 'ai' ? (i === 0 ? 'Your program' : 'Bot program')
+    : G.mode === 'online' ? (i === G.online.room.you ? 'Your program' : 'Opponent') : `Player ${i + 1}`;
   const code = p.cards.length ? p.cards.map((c, idx) => codeLine(i, p, c, idx)).join('')
     : `<div class="empty-state" style="padding:18px">${icon('crack')}<div>Every card has decayed.<br>This program can only Stall.</div></div>`;
   return `<section class="card fighter">
@@ -343,7 +346,16 @@ function moveCard(i){
 function overModal(){
   const o = G.over, P = G.players, w = o.winner;
   const head = w >= 0 ? `<div class="avatar lg" style="margin:0 auto">${avatar(G.avatars[w])}</div>` : `<div class="bigico">${icon('skull')}</div>`;
-  const color = w < 0 ? 'var(--muted)' : (G.mode === 'ai' && w === 1) ? 'var(--red)' : 'var(--green)';
+  const lost = (G.mode === 'ai' && w === 1) || (G.mode === 'online' && w !== G.online.room.you);
+  const color = w < 0 ? 'var(--muted)' : lost ? 'var(--red)' : 'var(--green)';
+  const buttons = G.mode === 'online'
+    ? `<button class="btn primary" data-a="online-next">${icon('counter')} Next match</button>
+      <button class="btn" data-a="online-room">${icon('users')} Back to room</button>
+      <button class="btn ghost" data-a="view-board">${icon('code')} View board</button>`
+    : `<button class="btn primary" data-a="rematch">${icon('counter')} Rematch</button>
+      <button class="btn" data-a="rebuild">${icon('edit')} Edit program</button>
+      <button class="btn ghost" data-a="view-board">${icon('code')} View board</button>
+      <button class="btn ghost" data-a="home">${icon('home')} Home</button>`;
   return `<div class="overlay"><div class="card modal" role="dialog" aria-label="${esc(o.title)}">
     ${head}
     <div class="eyebrow" style="margin-top:14px">${icon(w >= 0 ? 'trophy' : 'skull')} After ${G.round} round${G.round === 1 ? '' : 's'}</div>
@@ -353,12 +365,7 @@ function overModal(){
       <div class="statrow"><span class="muted">${icon('cpu')} Spent thinking</span><b>${p.st.think}</b></div>
       <div class="statrow"><span class="muted">${icon('spark')} Mutations</span><b>${p.st.mut}</b></div>
       <div class="statrow"><span class="muted">${icon('crack')} Cards lost</span><b>${p.st.crumble}</b></div></div>`).join('')}</div>
-    <div class="cta" style="justify-content:center;margin-top:0">
-      <button class="btn primary" data-a="rematch">${icon('counter')} Rematch</button>
-      <button class="btn" data-a="rebuild">${icon('edit')} Edit program</button>
-      <button class="btn ghost" data-a="view-board">${icon('code')} View board</button>
-      <button class="btn ghost" data-a="home">${icon('home')} Home</button>
-    </div>
+    <div class="cta" style="justify-content:center;margin-top:0">${buttons}</div>
   </div></div>`;
 }
 function renderBattle(){
@@ -402,11 +409,13 @@ function setLife(i, v){
 }
 function endGame(w, title, sub){
   const P = G.players;
-  if(!title) title = w < 0 ? 'Draw' : G.mode === 'ai' ? (w === 0 ? 'Victory!' : 'Defeat') : `${P[w].name} wins!`;
+  if(!title) title = w < 0 ? 'Draw' : G.mode === 'ai' ? (w === 0 ? 'Victory!' : 'Defeat')
+    : G.mode === 'online' ? (w === G.online.room.you ? 'Victory!' : 'Defeat') : `${P[w].name} wins!`;
   G.over = {winner:w, title, sub}; G.overHidden = false; G.auto = false;
   addLog(w < 0 ? 'death' : 'win', `<b>${esc(title)}</b> ${esc(sub)}`);
 }
 function startBattle(){
+  useRng(null);   // normal games use fresh randomness; online 1v1 seeds it right after this
   if(G.mode === 'ai' && G.bot === 'custom' && G.custom){   // an opponent loaded from the online arena
     G.builds[1] = G.custom.cards.map(a => mk(...a)); G.names[1] = G.custom.name; G.avatars = ['p1', G.custom.avatar || 'random'];
   } else if(G.mode === 'ai'){

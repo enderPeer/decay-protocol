@@ -5,6 +5,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const arena = require('./arena.js');
+const rooms = require('./rooms.js');
 const pages = require('./pages.js');
 
 const PORT = Number(process.env.PORT) || 8787;
@@ -21,6 +22,7 @@ const STATIC = {
   '/engine.js':       ['engine.js', 'text/javascript; charset=utf-8'],
   '/ui.js':           ['ui.js', 'text/javascript; charset=utf-8'],
   '/arena-client.js': ['arena-client.js', 'text/javascript; charset=utf-8'],
+  '/online-client.js':['online-client.js', 'text/javascript; charset=utf-8'],
   '/online.json':     ['online.json', 'application/json; charset=utf-8'],
 };
 const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
@@ -50,7 +52,7 @@ function sendStatic(res, [file, type]){
 function cors(res){
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Owner-Key');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Owner-Key, X-Player-Token');
   res.setHeader('Access-Control-Max-Age', '86400');
 }
 function readJson(req, limit){
@@ -84,6 +86,20 @@ async function api(req, res, p, ip){
     if(req.method === 'DELETE'){ arena.deleteProgram(m[1], req.headers['x-owner-key']); return json(res, 200, {ok:true}); }
   }
   if((m = p.match(new RegExp(`^/api/replay/${ID}/${ID}/(\\d{1,2})$`))) && req.method === 'GET') return json(res, 200, arena.replay(m[1], m[2], +m[3]));
+
+  // Online 1v1 rooms
+  if(p === '/api/rooms' && req.method === 'POST'){
+    if(limited('room:' + ip, 20, 10 * 60000)) return json(res, 429, {error:'Too many rooms created from here. Try again in a few minutes.'});
+    const body = Object(await readJson(req, 4096));
+    return json(res, 201, rooms.create(body.name));
+  }
+  if((m = p.match(/^\/api\/rooms\/([A-Za-z0-9]{5})(?:\/(join|program|next))?$/))){
+    const code = m[1].toUpperCase(), action = m[2], token = String(req.headers['x-player-token'] || '');
+    if(!action && req.method === 'GET') return json(res, 200, rooms.state(code, token));
+    if(req.method === 'POST' && action === 'join'){ const body = Object(await readJson(req, 4096)); return json(res, 200, rooms.join(code, body.name)); }
+    if(req.method === 'POST' && action === 'program'){ const body = Object(await readJson(req, 16 * 1024)); return json(res, 200, rooms.lockProgram(code, token, body.cards)); }
+    if(req.method === 'POST' && action === 'next'){ const body = Object(await readJson(req, 1024)); return json(res, 200, rooms.nextMatch(code, token, body.match)); }
+  }
   return json(res, 404, {error:'Unknown API route.'});
 }
 

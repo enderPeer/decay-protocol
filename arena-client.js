@@ -100,7 +100,7 @@ function renderArena(){
   const preview = prog.slice(0, 6).map((c, i) => `<div class="cl" style="--c:${opColor(c.op)}"><span class="n">${pad(i + 1)}</span>${opBadge(c.op)}<span class="tx">${esc(fmt(c))}</span></div>`).join('')
     + (prog.length > 6 ? `<div class="faint" style="font-size:12px;padding:2px 8px">+ ${prog.length - 6} more line${prog.length - 6 > 1 ? 's' : ''}</div>` : '');
   const res = A.result;
-  const result = res ? `<div class="result"><h3>${icon('trophy')} Ranked #${res.standing.rank} of ${res.total}</h3>
+  const result = res ? `<div class="upload-result"><h3>${icon('trophy')} Ranked #${res.standing.rank} of ${res.total}</h3>
       <div>Score <b>${pctOf(res.standing.score)}%</b> · record <b class="mono">${res.standing.w}-${res.standing.l}-${res.standing.d}</b>${res.replaced ? ' · replaced your earlier version' : ''}</div>
       ${res.best[0] ? `<div class="muted" style="margin-top:6px">Strongest against <b style="color:var(--text)">${esc(res.best[0].opponent.name)}</b> (${pctOf(res.best[0].score)}%), weakest against <b style="color:var(--text)">${esc(res.worst[0].opponent.name)}</b> (${pctOf(res.worst[0].score)}%).</div>` : ''}
       ${A.base ? `<a class="btn sm" style="margin-top:10px" href="${esc(A.base)}/arena/p/${esc(res.program.id)}" target="_blank" rel="noopener">${icon('code')} Matchups &amp; replays</a>` : ''}</div>` : '';

@@ -44,6 +44,17 @@ Needs Node.js 18+ and `cloudflared` on the PATH (`winget install Cloudflare.clou
 The arena is only online while this PC is on and the script's processes are running.
 Data lives in `server/data/arena.json` (not committed).
 
+## Online 1v1
+
+**Online 1v1** in the top bar: one player creates a room and sends the 5-character code
+or the invite link (`…/#room=ABCDE`); the other joins. Each locks in a program from their
+own editor, hidden from the other. When both are in, the server decides the match once
+with a random seed and gives both browsers the two programs and the seed, so both
+screens play the identical battle, mutation for mutation. Rooms keep a running score,
+live in memory and expire after two idle hours.
+
+(Two players on one screen still works offline via **Two players** on the home page.)
+
 ## The arena
 
 Upload a program from the in-game **Arena** screen. It plays every other program 8 times
@@ -61,6 +72,11 @@ wins plus half the draws, out of all games played. Each browser can keep up to 3
 | POST | `/api/programs` | `{name, author, ownerKey, cards}` upload and fight everyone |
 | DELETE | `/api/programs/:id` | header `X-Owner-Key`; remove your own entry |
 | GET | `/api/replay/:a/:b/:game` | round-by-round log of one game |
+| POST | `/api/rooms` | `{name}` create a 1v1 room, returns your seat token |
+| POST | `/api/rooms/:code/join` | `{name}` take the second seat |
+| GET | `/api/rooms/:code` | header `X-Player-Token`; room state |
+| POST | `/api/rooms/:code/program` | `{cards}` lock in your program |
+| POST | `/api/rooms/:code/next` | `{match}` start the next match |
 
 ## Files
 
@@ -71,5 +87,6 @@ wins plus half the draws, out of all games played. Each browser can keep up to 3
 | `engine.js` | rules, interpreter, combat, decay; also used by the server |
 | `ui.js` | screens: home, opponents, editor, battle, rulebook |
 | `arena-client.js` | in-game Arena screen |
+| `online-client.js` | in-game Online 1v1 rooms |
 | `server/` | arena server, storage and server-rendered pages |
 | `start-online.ps1`, `stop-online.ps1` | run the server and tunnel |

@@ -46,23 +46,35 @@ if (-not $health) {
 Write-Host ("  server ok: {0} programs, {1} games played" -f $health.programs, $health.games) -ForegroundColor Green
 
 Write-Host 'Opening Cloudflare quick tunnel...' -ForegroundColor Cyan
-$tunnel = Start-Hidden "`"$($cf.Source)`" tunnel --no-autoupdate --url http://127.0.0.1:$Port >> `"$tunnelLog`" 2>&1"
 $state = [ordered]@{
   server = $server.Id; serverStarted = $server.StartTime.ToString('o')
-  tunnel = $tunnel.Id; tunnelStarted = $tunnel.StartTime.ToString('o')
-  port = $Port; url = $null
+  tunnel = $null; tunnelStarted = $null; port = $Port; url = $null
 }
-$state | ConvertTo-Json | Set-Content $pidFile -Encoding utf8
-
 $url = $null
-for ($i = 0; $i -lt 90 -and -not $url; $i++) {
-  Start-Sleep -Seconds 1
-  $log = Get-Content $tunnelLog -Raw -ErrorAction SilentlyContinue
-  if ($log -and $log -match 'https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com') { $url = $Matches[0] }
+# trycloudflare.com sometimes refuses a new quick tunnel for a while ("invalid UUID length: 0"),
+# especially right after another one was created. Retry with growing pauses.
+$attempts = 5
+for ($attempt = 1; $attempt -le $attempts -and -not $url; $attempt++) {
+  if ($attempt -gt 1) {
+    $wait = 20 * ($attempt - 1)
+    Write-Host "  Cloudflare refused the quick tunnel; retrying in $wait s (attempt $attempt of $attempts)..." -ForegroundColor Yellow
+    Start-Sleep -Seconds $wait
+  }
+  Remove-Item $tunnelLog -ErrorAction SilentlyContinue
+  $tunnel = Start-Hidden "`"$($cf.Source)`" tunnel --no-autoupdate --url http://127.0.0.1:$Port >> `"$tunnelLog`" 2>&1"
+  $state.tunnel = $tunnel.Id; $state.tunnelStarted = $tunnel.StartTime.ToString('o')
+  $state | ConvertTo-Json | Set-Content $pidFile -Encoding utf8
+  for ($i = 0; $i -lt 60 -and -not $url; $i++) {
+    Start-Sleep -Seconds 1
+    $log = Get-Content $tunnelLog -Raw -ErrorAction SilentlyContinue
+    if ($log -and $log -match 'https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com') { $url = $Matches[0] }
+    elseif ($tunnel.HasExited) { break }
+  }
+  if (-not $url -and -not $tunnel.HasExited) { taskkill /PID $tunnel.Id /T /F *> $null }
 }
 if (-not $url) {
   Get-Content $tunnelLog -Tail 20 -ErrorAction SilentlyContinue
-  throw "No tunnel address appeared. See $tunnelLog"
+  throw "Cloudflare did not hand out a quick tunnel. See $tunnelLog and try again in a few minutes."
 }
 $state.url = $url
 $state | ConvertTo-Json | Set-Content $pidFile -Encoding utf8
