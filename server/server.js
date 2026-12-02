@@ -1,0 +1,126 @@
+// DECAY//PROTOCOL arena server. No dependencies: `node server/server.js`.
+// Listens on 127.0.0.1 only; the Cloudflare tunnel is what makes it reachable online.
+'use strict';
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const arena = require('./arena.js');
+const pages = require('./pages.js');
+
+const PORT = Number(process.env.PORT) || 8787;
+const HOST = process.env.HOST || '127.0.0.1';
+const ROOT = path.join(__dirname, '..');
+const ID = '([A-Za-z0-9_]{1,40})';
+
+// Only these files are ever served from disk.
+const STATIC = {
+  '/':                ['index.html', 'text/html; charset=utf-8'],
+  '/index.html':      ['index.html', 'text/html; charset=utf-8'],
+  '/styles.css':      ['styles.css', 'text/css; charset=utf-8'],
+  '/art.js':          ['art.js', 'text/javascript; charset=utf-8'],
+  '/engine.js':       ['engine.js', 'text/javascript; charset=utf-8'],
+  '/ui.js':           ['ui.js', 'text/javascript; charset=utf-8'],
+  '/arena-client.js': ['arena-client.js', 'text/javascript; charset=utf-8'],
+  '/online.json':     ['online.json', 'application/json; charset=utf-8'],
+};
+const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
+/* ---------- tiny in-memory rate limiter ---------- */
+const hits = new Map();
+function limited(key, max, windowMs){
+  const t = Date.now(), list = (hits.get(key) || []).filter(x => t - x < windowMs);
+  list.push(t); hits.set(key, list);
+  return list.length > max;
+}
+setInterval(() => { const t = Date.now(); for(const [k, l] of hits) if(!l.some(x => t - x < 15 * 60000)) hits.delete(k); }, 60000).unref();
+
+/* ---------- responses ---------- */
+function send(res, status, type, body, extra = {}){
+  res.writeHead(status, {'Content-Type':type, 'X-Content-Type-Options':'nosniff', 'Referrer-Policy':'no-referrer', ...extra});
+  res.end(body);
+}
+const json = (res, status, obj) => send(res, status, 'application/json; charset=utf-8', JSON.stringify(obj), {'Cache-Control':'no-store'});
+const html = (res, status, body) => send(res, status, 'text/html; charset=utf-8', body, {'Content-Security-Policy':CSP, 'Cache-Control':'no-store'});
+function sendStatic(res, [file, type]){
+  fs.readFile(path.join(ROOT, file), (err, data) => {
+    if(err) return send(res, 404, 'text/plain; charset=utf-8', 'Not found');
+    send(res, 200, type, data, {'Cache-Control':'no-cache', ...(type.startsWith('text/html') ? {'Content-Security-Policy':CSP} : {})});
+  });
+}
+function cors(res){
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Owner-Key');
+  res.setHeader('Access-Control-Max-Age', '86400');
+}
+function readJson(req, limit){
+  return new Promise((resolve, reject) => {
+    if(!String(req.headers['content-type'] || '').includes('application/json')) return reject(new arena.ArenaError('Send JSON, please.', 415));
+    let size = 0; const chunks = [];
+    req.on('data', c => {
+      size += c.length;
+      if(size > limit){ reject(new arena.ArenaError('That request is too large.', 413)); req.destroy(); }
+      else chunks.push(c);
+    });
+    req.on('end', () => { try{ resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); }catch(e){ reject(new arena.ArenaError('That is not valid JSON.')); } });
+    req.on('error', reject);
+  });
+}
+
+/* ---------- API ---------- */
+async function api(req, res, p, ip){
+  let m;
+  if(p === '/api/health' && req.method === 'GET') return json(res, 200, arena.info());
+  if(p === '/api/leaderboard' && req.method === 'GET') return json(res, 200, arena.standings());
+  if(p === '/api/programs' && req.method === 'POST'){
+    if(limited('submit:' + ip, 8, 10 * 60000)) return json(res, 429, {error:'You have uploaded a lot just now. Try again in a few minutes.'});
+    const body = await readJson(req, 16 * 1024);
+    const out = arena.addProgram(body);
+    console.log(`${new Date().toISOString()} upload "${out.program.name}" by "${out.program.author}" -> rank ${out.standing.rank}/${out.total}`);
+    return json(res, 201, out);
+  }
+  if((m = p.match(new RegExp(`^/api/programs/${ID}$`)))){
+    if(req.method === 'GET'){ const d = arena.getProgram(m[1]); return d ? json(res, 200, d) : json(res, 404, {error:'Program not found.'}); }
+    if(req.method === 'DELETE'){ arena.deleteProgram(m[1], req.headers['x-owner-key']); return json(res, 200, {ok:true}); }
+  }
+  if((m = p.match(new RegExp(`^/api/replay/${ID}/${ID}/(\\d{1,2})$`))) && req.method === 'GET') return json(res, 200, arena.replay(m[1], m[2], +m[3]));
+  return json(res, 404, {error:'Unknown API route.'});
+}
+
+/* ---------- router ---------- */
+const server = http.createServer(async (req, res) => {
+  const ip = String(req.headers['cf-connecting-ip'] || req.socket.remoteAddress || '?');
+  let p = '/';
+  try{
+    p = new URL(req.url, 'http://local').pathname;
+    if(p.startsWith('/api/')){
+      cors(res);
+      if(req.method === 'OPTIONS'){ res.writeHead(204); return res.end(); }
+      if(limited('api:' + ip, 240, 60000)) return json(res, 429, {error:'Too many requests. Slow down a little.'});
+      return await api(req, res, p, ip);
+    }
+    if(req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'text/plain; charset=utf-8', 'Method not allowed');
+    if(limited('page:' + ip, 240, 60000)) return send(res, 429, 'text/plain; charset=utf-8', 'Too many requests');
+    if(STATIC[p]) return sendStatic(res, STATIC[p]);
+    if(p === '/arena' || p === '/arena/') return html(res, 200, pages.leaderboard(arena.standings()));
+    let m;
+    if((m = p.match(new RegExp(`^/arena/p/${ID}$`)))){
+      const d = arena.getProgram(m[1]);
+      return d ? html(res, 200, pages.program(d)) : html(res, 404, pages.notFound('That program is not in the arena (any more).'));
+    }
+    if((m = p.match(new RegExp(`^/arena/replay/${ID}/${ID}/(\\d{1,2})$`)))) return html(res, 200, pages.replay(arena.replay(m[1], m[2], +m[3])));
+    return html(res, 404, pages.notFound());
+  }catch(e){
+    const status = e instanceof arena.ArenaError ? e.status : 500;
+    if(status === 500) console.error(e);
+    const msg = status === 500 ? 'Something went wrong on the server.' : e.message;
+    if(res.headersSent) return res.end();
+    return p.startsWith('/api/') ? json(res, status, {error:msg}) : html(res, status, pages.notFound(msg));
+  }
+});
+
+const loaded = arena.load();
+server.listen(PORT, HOST, () => {
+  console.log(`${new Date().toISOString()} DECAY//PROTOCOL arena on http://${HOST}:${PORT}  (${loaded.programs} programs, ${loaded.games} games)`);
+});
+for(const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => server.close(() => process.exit(0)));

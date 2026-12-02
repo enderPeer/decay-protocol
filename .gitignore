@@ -1,0 +1,6 @@
+# arena database, logs and process ids (created by the server / start script)
+server/data/
+*.log
+# local tool settings
+.claude/
+node_modules/
