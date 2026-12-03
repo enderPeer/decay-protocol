@@ -538,6 +538,7 @@ async function autoRun(){
 /* ---------- rendering & input ---------- */
 const SCREENS = {home:renderHome, bots:renderBots, guide:renderGuide, handoff:renderHandoff, build:renderBuild, battle:renderBattle};
 function render(){
+  G.redrawDue = false;
   $('#app').innerHTML = SCREENS[G.screen]();
   FX.scene(G.screen);
   if(G.screen !== G.lastScreen){ window.scrollTo(0, 0); G.lastScreen = G.screen; }
@@ -591,8 +592,15 @@ document.addEventListener('change', e => {
   else if(ty === 'val') v = (v === 'A' || v === 'B') ? v : +v;
   c.f[+t.dataset.fi] = v; c.orig = {op:c.op, f:[...c.f]};
   if(G.mode === 'ai' && G.buildIdx === 0) saveProgram();
-  render();
+  if(G.pressing) G.redrawDue = true; else render();
 });
+/* A number box commits its value when it loses focus, usually because a button is being pressed. Redrawing then
+   would swap that button out from under the pointer and its click would never arrive, so during a press the
+   redraw waits for the release. mousedown and mouseup bracket the focus move for a finger tap too (its pointerup
+   comes first); a press that turns into a drag ends with dragend instead. A press on a select does not count:
+   its menu can keep the release from reaching the page. */
+document.addEventListener('mousedown', e => { G.pressing = !e.target.closest('select'); }, true);
+for(const ev of ['mouseup', 'dragend']) document.addEventListener(ev, () => { G.pressing = false; if(G.redrawDue) setTimeout(() => { if(G.redrawDue) render(); }); }, true);
 document.addEventListener('keydown', e => {
   if(G.screen !== 'battle' || e.target.closest('input,select,textarea,button')) return;
   if(e.code === 'Space'){ e.preventDefault(); if(!G.busy && !G.over && !G.auto) playRound(); }
