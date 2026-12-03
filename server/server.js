@@ -114,7 +114,8 @@ function readJson(req, limit){
     let size = 0; const chunks = [];
     req.on('data', c => {
       size += c.length;
-      if(size > limit){ reject(new arena.ArenaError('That request is too large.', 413)); req.destroy(); }
+      // Drain and drop the rest instead of destroying the socket, so the 413 answer still gets out.
+      if(size > limit){ reject(new arena.ArenaError('That request is too large.', 413)); req.removeAllListeners('data'); req.resume(); }
       else chunks.push(c);
     });
     req.on('end', () => { try{ resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); }catch(e){ reject(new arena.ArenaError('That is not valid JSON.')); } });
