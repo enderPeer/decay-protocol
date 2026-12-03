@@ -783,3 +783,19 @@ html.zn-open, html.zn-open body{overflow:hidden}
   .nav .btn{font-size:0;gap:0;padding:7px}
   .nav .btn .ico{font-size:16px}
 }
+
+/* why Edit program is greyed out in the pause menu (zone.js: not while you fight or duel) */
+.zn-pause-note{margin:calc(-2 * var(--u)) 0 calc(2 * var(--u));font:500 calc(11 * var(--u))/1.4 var(--mono);color:var(--ink-dim)}
+.zn-pause-btns .btn[disabled]{opacity:.45;cursor:not-allowed}
+
+/* the narrowest phones: with Story's and the Zone's entries the icon-only row needs about 349 px;
+   slimmer buttons bring it to about 317 px, so a 320 px screen does not scroll sideways */
+@media (max-width:380px){
+  .nav .btn{padding:5px}
+}
+
+/* windows narrower than about 1010 px: the centred target panel would cover your own panel, so it
+   moves down below it */
+@media (max-width:1010px){
+  .zn-hud .zn-tgt{top:calc(128 * var(--u))}
+}

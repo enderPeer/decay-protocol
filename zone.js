@@ -41,14 +41,20 @@ const Zone = (() => {
     try{ localStorage.setItem(SAVE, JSON.stringify({conquered:S.progress.conquered, defeated:S.progress.defeated, settings:S.settings})); }catch(e){}
   }
 
-  /* ---------- the program the player deploys ---------- */
+  /* ---------- the program the player deploys ----------
+     The Zone fields the player's own saved program, the one Choose an opponent, the Arena and Online
+     1v1 use. It never takes whatever another mode left in G.builds[0] (a story cell, the other seat of
+     an online room, player 1's hidden program, a watched champion): its compiler terminal would then
+     save that program over the player's own. Only a deploy from that terminal hands it a program. */
   const toSource = cards => cards.map(c => [c.op, ...c.f]);
   function playerProgram(){
-    const b = G.builds && G.builds[0];
-    if(b && b.length) return toSource(b);
     const saved = loadProgram();
-    return toSource(saved && saved.length ? saved : PRESETS.mender.make());
+    if(saved && saved.length) return toSource(saved);
+    return S.player ? S.player.source : toSource(PRESETS.mender.make());
   }
+  // Why the compiler cannot open right now (as at the terminal: not while you fight), or null.
+  const editLock = () => !(S.player && S.player.alive) ? null
+    : S.duel ? 'The compiler opens again after the duel.' : S.player.engaged ? 'The compiler is locked while you fight.' : null;
 
   /* ---------- DOM layer ---------- */
   function buildRoot(){
@@ -68,6 +74,7 @@ const Zone = (() => {
     b.hidden = false;
     b.classList.toggle('error', !!error);
     b.querySelector('.zn-boot-msg').textContent = text;
+    S.bootError = !!error;
     if(error && !b.querySelector('.zn-boot-back')){
       const btn = document.createElement('button');
       btn.className = 'btn primary zn-boot-back';
@@ -75,6 +82,7 @@ const Zone = (() => {
       btn.addEventListener('click', () => exit());
       b.querySelector('.zn-boot-card').appendChild(btn);
     }
+    if(error) b.querySelector('.zn-boot-back').focus();   // reachable from the keyboard too (Enter, or Esc anywhere)
   };
   const frameNow = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 
@@ -87,25 +95,42 @@ const Zone = (() => {
       bootMsg('The Zone needs WebGPU, which this browser does not offer. Try a current Chrome or Edge (version 113 or later) with hardware acceleration turned on.', true);
       throw new Error('no webgpu');
     }
+    // It is played with a mouse and keyboard: on a touch-only screen there would be no way to move, aim or leave.
+    if(window.matchMedia && !matchMedia('(any-pointer: fine)').matches){
+      bootMsg('The Zone is played with a mouse and keyboard. Open it on a computer; the card game works here as it is.', true);
+      throw new Error('no mouse');
+    }
     try{
       bootMsg('Starting the graphics card…');
       await frameNow();
       S.R = await ZoneGPU.create(S.canvas);
-      S.R.onLost = () => { if(S.open) bootMsg('The graphics device was lost. Leave the Zone and enter it again.', true); };
-      bootMsg('Growing terrain…');
-      await frameNow();
-      S.world = ZWorld.create(74);
+      // A lost device (driver reset, sleep) is dropped; the next entry boots a fresh one and keeps the world, the specimens and the HUD.
+      S.R.onLost = () => {
+        S.R = null; S.booting = null; stopLoop();
+        if(S.open) bootMsg('The graphics device was lost. Leave the Zone and enter it again.', true);
+      };
+      if(!S.world){
+        bootMsg('Growing terrain…');
+        await frameNow();
+        S.world = ZWorld.create(74);
+      }
       S.R.setTerrain(S.world.terrain);
       S.R.setStatic(S.world.props);
-      bootMsg('Waking the specimens…');
-      await frameNow();
-      S.sim = ZCombat.createSim(S.world);
-      ZHud.mount(S.root, {
-        onResume:resume, onEditProgram:openEditor, onExit:exit, onRespawn:respawn,
-        onDeploy:deploy, onSettings:applySettings,
-      });
+      if(!S.sim){
+        bootMsg('Waking the specimens…');
+        await frameNow();
+        S.sim = ZCombat.createSim(S.world);
+      }
+      if(!S.hud){
+        ZHud.mount(S.root, {
+          onResume:resume, onEditProgram:openEditor, onExit:exit, onRespawn:respawn,
+          onDeploy:deploy, onSettings:applySettings,
+        });
+        S.hud = true;
+      }
       applySettings(S.settings, true);
       S.root.querySelector('.zn-boot').hidden = true;
+      S.bootError = false;
     }catch(e){
       console.error(e);
       bootMsg(e && e.message && !/no webgpu/.test(e.message) ? e.message : 'The Zone could not start on this device.', true);
@@ -114,8 +139,11 @@ const Zone = (() => {
   }
 
   /* ---------- open / close ---------- */
-  async function enter(){
+  // `program` comes only from the Zone's own compiler terminal (Deploy to the Zone).
+  async function enter(program){
     if(S.open) return;
+    // A card battle left running behind the Zone stops here, before its last round can run under the Zone's rules.
+    G.players = null;
     setRules(ZONE_RULES);
     loadSave();
     S.open = true;
@@ -129,7 +157,7 @@ const Zone = (() => {
       await S.booting;
     }catch(e){ S.booting = null; return; }
     if(!S.open) return;
-    const src = playerProgram(), key = JSON.stringify(src);
+    const src = Array.isArray(program) && program.length ? program : playerProgram(), key = JSON.stringify(src);
     if(!S.player) spawnPlayer(src);
     else if(key !== S.sourceKey) recompilePlayer(src);
     S.sourceKey = key;
@@ -172,6 +200,7 @@ const Zone = (() => {
   /* ---------- HUD callbacks ---------- */
   function deploy(){
     ZSfx.unlock();
+    applySettings(S.settings, true);                       // the top-bar Sound switch may have changed since the last visit
     ZSfx.ambient(true);
     ZSfx.play('ui');
     S.playing = true;
@@ -206,8 +235,16 @@ const Zone = (() => {
   }
   // The compiler terminal: the card editor, with a button that deploys back into the Zone.
   function openEditor(){
+    // The pause menu shows Edit program greyed out mid-fight; this guards every other way in.
+    const lock = editLock();
+    if(lock){
+      ZHud.toast(lock);
+      if(!S.playing) ZHud.showCompile(S.player); else if(!modal()) ZHud.showPause({...S.settings, editLocked:lock});
+      return;
+    }
     if(document.pointerLockElement) document.exitPointerLock();
     ZHud.hidePause();
+    try{ ZSfx.ambient(false); }catch(e){}                   // the Zone's wind must not follow you into the editor
     stopLoop();
     S.playing = false;
     S.root.hidden = true;
@@ -234,16 +271,20 @@ const Zone = (() => {
   const active = () => S.open && S.playing && !modal();
 
   const MOVE_BY_KEY = {KeyQ:3, KeyE:4, KeyC:6, KeyR:7, KeyX:8};
+  // The Zone's handlers follow S.open, not G.screen: a late async screen change (an Arena fight that
+  // finishes loading) must not leave the open Zone deaf to its own keys.
   function onKeyDown(e){
-    if(!S.open || G.screen !== 'zone') return;
+    if(!S.open) return;
     // Typing into a text field is not play; a focused slider or checkbox in the pause menu still lets Esc and M through.
     if(e.target && e.target.closest && e.target.closest('input:not([type=range]):not([type=checkbox]),select,textarea')) return;
     const k = e.code;
-    if(k === 'Tab' || k === 'Space' || k.startsWith('Arrow')) e.preventDefault();
+    // Only play claims Tab, Space and the arrows; on screens and cards they keep moving the keyboard focus.
+    if(active() && (k === 'Tab' || k === 'Space' || k.startsWith('Arrow'))) e.preventDefault();
     if(k === 'Escape'){
       // An Esc that just freed the mouse already opened the menu (onLockChange); it must not close it again.
       if(locked() || performance.now() - S.unlockAt < 350) return;
       const m = modal();
+      if(S.bootError || m === 'compile'){ exit(); return; }   // the error card and the compile screen: Esc leaves the Zone
       if(m === 'pause'){ ZHud.hidePause(); return; }
       if(m === 'map'){ ZHud.toggleMap(S.world, S.player); return; }
       if(!m && S.playing) pause();
@@ -266,7 +307,7 @@ const Zone = (() => {
   // The game takes clicks anywhere on its layer except on the HUD's own controls.
   const onGame = e => S.root && S.root.contains(e.target) && !(e.target.closest && e.target.closest('button,input,select,textarea,a,label,[role="dialog"]'));
   function onMouseDown(e){
-    if(!S.open || G.screen !== 'zone' || !onGame(e)) return;
+    if(!S.open || !onGame(e)) return;
     if(!S.playing || modal()) return;
     if(!locked()){ lockPointer(); return; }
     e.preventDefault();
@@ -295,7 +336,7 @@ const Zone = (() => {
   function pause(){
     if(modal()) return;
     if(document.pointerLockElement) document.exitPointerLock();
-    ZHud.showPause({...S.settings});
+    ZHud.showPause({...S.settings, editLocked:editLock()});
     ZSfx.play('ui');
   }
 
@@ -372,7 +413,7 @@ const Zone = (() => {
     ch.live = true;
     ZCombat.add(S.sim, f);
     ZCombat.startDuel(S.sim, S.player, f, a);
-    S.duel = {arena:a, champ:f};
+    S.duel = {arena:a, champ:f, t0:S.time, warned:false};
     S.player.lockTarget = f;
     hudEvent({type:'arena-start', arena:a, champion:f});
     ZSfx.play('arena');
@@ -396,6 +437,21 @@ const Zone = (() => {
       if(ch.fighter) scheduleRemoval(ch.fighter, won ? 2.5 : 1.2);
       ch.fighter = null; ch.live = false; ch.respawnAt = S.time + (won ? 40 : 6);
     }
+  }
+  /* A duel keeps the card game's round limit, one round per kernel cycle: when time runs out, or when
+     neither program has a move left that can hurt the other, more life wins (as at MAX_ROUNDS). Without
+     it two programs that cannot finish each other decay to nothing inside the barrier and never get out. */
+  const DUEL_TIME = MAX_ROUNDS * ZCombat.C.CYCLE;
+  const canHurt = f => !!(f && f.kit && f.kit.limbs && f.kit.limbs.some(l => l.move === 1 || l.move === 3 || l.move === 4 || l.move === 7));
+  function checkDuel(){
+    const d = S.duel, P = S.player;
+    if(!d || !P || !P.alive || !d.champ.alive || d.champ.defeated) return;   // deaths and yields end it through their events
+    const left = DUEL_TIME - (S.time - d.t0), stuck = !canHurt(P) && !canHurt(d.champ);
+    if(!d.warned && left <= 10 && !stuck){ d.warned = true; ZHud.toast('Ten seconds left in the duel: then more life wins.'); }
+    if(left > 0 && !stuck) return;
+    const a = Math.ceil(P.prog.life), b = Math.ceil(d.champ.prog.life);
+    ZHud.toast(`${stuck ? 'Neither program can hurt the other any more' : 'Time is up'}: decided on life, ${a} to ${b}.`);
+    endDuel(a > b);
   }
 
   /* ---------- wild specimens ---------- */
@@ -821,6 +877,7 @@ const Zone = (() => {
   }
   // One step of the game; `draw` false skips the 3D and HUD work (advance() uses it for its inner steps).
   function tick(now, draw){
+    if(!S.R) return;                                       // the graphics device was lost; the next entry boots a new one
     const raw = Math.min(.1, Math.max(0, (now - (S.last || now)) / 1000));
     S.last = now;
     if(raw > 0) S.fps = ZM.lerp(S.fps, 1 / raw, .05);
@@ -836,6 +893,7 @@ const Zone = (() => {
         for(const e of evs) handle(e);
         for(let i = S.removals.length - 1; i >= 0; i--) if(S.time >= S.removals[i].at){ removeFighter(S.removals[i].f); S.removals.splice(i, 1); }
         stepDying();
+        checkDuel();
         manageSpawns(dt);
         manageChampions();
         trackBiome(dt);
@@ -873,7 +931,7 @@ const Zone = (() => {
       });
     }catch(e){
       console.error(e);
-      S.R.dl.reset();
+      if(S.R) S.R.dl.reset();
     }
   }
   function startLoop(){ if(!S.raf){ S.last = 0; S.raf = requestAnimationFrame(frame); } }
@@ -881,7 +939,7 @@ const Zone = (() => {
   // Plays `seconds` of the game at once, drawing only the last frame: for test pages, and for
   // browsers that hold back animation frames in a background tab.
   function advance(seconds, fps = 60){
-    if(!S.R || !S.sim) return;
+    if(!S.R || !S.sim || !S.open) return;
     let t = S.last || performance.now();
     const n = Math.max(1, Math.round(seconds * fps));
     for(let i = 0; i < n; i++){ t += 1000 / fps; tick(t, i === n - 1); }
@@ -903,9 +961,12 @@ const Zone = (() => {
     zone: () => { enter(); return true; },
   });
   // The compiler terminal opens the editor with "Deploy to the Zone"; deploying or going back returns here.
-  wrapAct('start', (b, base) => { if(G.returnTo === 'zone'){ G.returnTo = null; enter(); return true; } return base(b); });
-  wrapAct('build-back', (b, base) => { if(G.returnTo === 'zone'){ G.returnTo = null; enter(); return true; } return base(b); });
-  for(const k of ['home', 'arena', 'bots', 'quick', 'pvp', 'online', 'lab', 'guide']) if(ACT[k]) wrapAct(k, (b, base) => { if(G.returnTo === 'zone') G.returnTo = null; return base(b); });
+  // Deploying hands the Zone the program in the terminal's editor; Back returns to the fighter as it was
+  // (its edits are saved like any editor's, so the next entry still picks them up).
+  wrapAct('start', (b, base) => { if(G.returnTo === 'zone'){ G.returnTo = null; enter(toSource(G.builds[0] || [])); return true; } return base(b); });
+  wrapAct('build-back', (b, base) => { if(G.returnTo === 'zone'){ G.returnTo = null; enter(S.player ? S.player.source : null); return true; } return base(b); });
+  // Leaving the terminal for another mode drops the way back. How to play is not leaving: its Back returns to the terminal.
+  for(const k of ['home', 'arena', 'bots', 'quick', 'pvp', 'online', 'lab']) if(ACT[k]) wrapAct(k, (b, base) => { if(G.returnTo === 'zone') G.returnTo = null; return base(b); });
   if(location.hash === '#zone') setTimeout(() => enter(), 0);
 
   return {enter, exit, advance, get state(){ return S; }};

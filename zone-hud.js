@@ -1101,6 +1101,8 @@ const ZHud = (() => {
   function showPause(settings){
     if(!H) return;
     const s = H.set = readSettings(settings);
+    // zone.js passes why the compiler is closed (mid-fight, mid-duel); Edit program then waits, greyed out.
+    const lock = settings && typeof settings.editLocked === 'string' ? settings.editLocked : '';
     const range = (k, label, min, max, step, val, out) => `<label class="zn-set"><span>${label}</span><input type="range" data-s="${k}" min="${min}" max="${max}" step="${step}" value="${val}"><output>${out}</output></label>`;
     const check = (k, label) => `<label class="zn-set zn-chk"><input type="checkbox" data-s="${k}"${s[k] ? ' checked' : ''}><i></i><span>${label}</span></label>`;
     const keys = ks => ks.map(k => `<span class="zn-key">${k}</span>`).join('');
@@ -1111,7 +1113,8 @@ const ZHud = (() => {
         <section>
           <div class="zn-pause-btns">
             <button class="btn primary lg" data-zn="resume">${icon('play')} Resume</button>
-            <button class="btn" data-zn="edit">${icon('edit')} Edit program</button>
+            <button class="btn" data-zn="edit"${lock ? ' disabled' : ''}>${icon('edit')} Edit program</button>
+            ${lock ? `<p class="zn-pause-note">${esc(lock)}</p>` : ''}
             <button class="btn ghost" data-zn="exit">${icon('home')} Exit to menu</button>
           </div>
           <h3 class="zn-h3">Settings</h3>
