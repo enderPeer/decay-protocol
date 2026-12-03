@@ -142,6 +142,7 @@ async function main(){
 
     // Hall of fame challenge: the best must beat house + current hall of fame decisively.
     let entered = null;
+    const joined = [];
     const candidates = [best.p];
     const imp = fs.existsSync(path.join(DIR, 'imports.json')) ? fs.statSync(path.join(DIR, 'imports.json')).mtimeMs : 0;
     if(imp > importsSeen){ importsSeen = imp; for(const p of load('imports.json', [])) candidates.push(p); }
@@ -159,7 +160,7 @@ async function main(){
       if(pass){
         entered = {cards:cand, gen, run:A.run, vsHof:+vsHof.toFixed(4), vsHouse:+vsHouse.toFixed(4), size:cand.length, imported:cand !== best.p};
         hof.push(entered);
-        state.pop.push(cand);   // imported champions also join the gene pool
+        joined.push(cand);   // imported champions also join the gene pool (state.pop is rebuilt below)
       }
     }
 
@@ -167,6 +168,7 @@ async function main(){
     const elite = ranked.slice(0, 8).map(r => r.p);
     const tourney = () => { let b = null; for(let k = 0; k < 4; k++){ const c = ranked[ri(0, ranked.length - 1)]; if(!b || c.fit > b.fit) b = c; } return b.p; };
     const next = [...elite];
+    for(const c of joined) if(!next.some(p => keyOf(p) === keyOf(c))) next.push(c);
     const seen = new Set(next.map(keyOf));
     while(next.length < A.pop - 4){
       let child = Math.random() < .3 ? crossover(tourney(), tourney()) : tourney();
