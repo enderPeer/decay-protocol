@@ -60,6 +60,8 @@ const ICONS = {
   target:  '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
   bulb:    '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
   trash:   '<path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  sound:   '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+  mute:    '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
 };
 function icon(name, cls = ''){
   return `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
@@ -85,10 +87,18 @@ function moveArt(key, color = 'var(--line-strong)', cls = ''){
   return `<div class="move-art standby ${cls}" style="--mc:${color}">${icon(key || 'cpu')}</div>`;
 }
 
-/* ---- the welcome screen's specimen photo with its telemetry strip ---- */
+/* ---- the welcome screen's specimen photo with its telemetry strip ----
+   It moves (embers, oscilloscope, needles) unless the visitor asked for less motion:
+   a 4-second loop animated from the still with Wan2.2 on the GPU cluster (cluster/gen-loop.py). */
 function heroArt(costText){
+  const alt = 'Weathered metal instruction punch-cards over an analog Geiger counter and oscilloscope; the rightmost card is fracturing into glowing embers';
+  const moving = typeof matchMedia === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const media = moving
+    ? `<video class="hero-art-img" autoplay muted loop playsinline poster="${asset('bg/hero-anim.webp')}" aria-label="${alt}">
+        <source src="${asset('bg/hero-anim.webm')}" type="video/webm"><source src="${asset('bg/hero-anim.mp4')}" type="video/mp4"></video>`
+    : `<img class="hero-art-img" src="${asset('bg/hero-art.webp')}" width="1120" height="836" alt="${alt}" decoding="async">`;
   return `<div class="hero-frame">
-    <img class="hero-art-img" src="${asset('bg/hero-art.webp')}" width="1120" height="836" alt="Weathered metal instruction punch-cards over an analog Geiger counter and oscilloscope; the rightmost card is fracturing into glowing embers" decoding="async">
+    ${media}
     <div class="hero-telemetry">
       <span class="hero-tel-item iso">${icon('spark')} Mutation: Strike → Feint</span>
       <span class="hero-tel-item cost">${icon('heart')} ${costText}</span>

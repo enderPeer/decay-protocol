@@ -1,0 +1,9 @@
+{
+  "styles": {
+    "painted-bg": "painterly digital illustration in a gritty retro-industrial dieselpunk style, worn gunmetal, brass and copper, rivets, scratches, very dark low-key lighting, deep olive-black shadows with a soft vignette, muted earthy palette, empty room, no people, no text, no letters, no numbers, no watermark"
+  },
+  "jobs": [
+    {"id": "battlebg", "style": "painted-bg", "w": 1280, "h": 704, "seeds": [21, 22, 23, 24],
+     "prompt": "wide view of a dim laboratory wall lined with analog instrument racks: round gauges with needles, a small green oscilloscope screen, rows of glowing vacuum tubes, coiled cables and pipes, a workbench edge in the foreground, faint dust in the air"}
+  ]
+}

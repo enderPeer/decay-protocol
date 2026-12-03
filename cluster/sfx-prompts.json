@@ -1,0 +1,29 @@
+{
+  "takes": 4,
+  "steps": 100,
+  "negative": "speech, talking, voice, singing, music, low quality, distorted",
+  "sounds": [
+    {"id": "click",   "seconds": 1.0, "prompt": "A single crisp click of a heavy metal toggle switch being flipped on an old control panel."},
+    {"id": "tick",    "seconds": 1.0, "prompt": "One single tiny dry click of an electromechanical relay, then silence."},
+    {"id": "round",   "seconds": 1.5, "prompt": "A heavy industrial relay clunks shut, followed by a short rising electrical hum."},
+    {"id": "strike",  "seconds": 1.5, "prompt": "A heavy metal blade slams into a steel plate with a sharp clang and a burst of crackling electric sparks."},
+    {"id": "guard",   "seconds": 1.5, "prompt": "A dull heavy thud as a blow lands on a thick steel shield, with a low resonant metallic ring."},
+    {"id": "feint",   "seconds": 1.0, "prompt": "A fast swoosh of a blade cutting through the air, ending in a light metallic scrape."},
+    {"id": "counter", "seconds": 1.2, "prompt": "A metallic ricochet: something glances off armor with a ringing ping and a short electric zap."},
+    {"id": "focus",   "seconds": 1.5, "prompt": "An electrical capacitor charging up: a rising high-pitched electronic whine with soft crackling."},
+    {"id": "heal",    "seconds": 1.5, "prompt": "Gentle bubbling liquid in a glass vessel with a soft warm electronic chime."},
+    {"id": "drain",   "seconds": 1.5, "prompt": "An electrical siphon: a wet suction sound with a descending buzzing zap."},
+    {"id": "yield",   "seconds": 2.0, "prompt": "A machine powering down: a descending electrical whine slowly fading out."},
+    {"id": "stall",   "seconds": 0.8, "prompt": "A short low electronic error buzzer from an old machine."},
+    {"id": "mutate",  "seconds": 1.0, "prompt": "A short burst of glitchy digital static and radio interference crackle."},
+    {"id": "decay",   "seconds": 1.0, "prompt": "A short burst of rapid Geiger counter clicks."},
+    {"id": "crumble", "seconds": 1.5, "prompt": "Brittle rusted metal and stone cracking and crumbling into falling debris."},
+    {"id": "repair",  "seconds": 1.2, "prompt": "A ratchet wrench turning quickly with several sharp mechanical clicks, then a solid clunk."},
+    {"id": "victory", "seconds": 2.5, "negative": "speech, talking, voice, singing, low quality, distorted",
+     "prompt": "A short triumphant fanfare played on a vintage analog synthesizer."},
+    {"id": "defeat",  "seconds": 2.5, "negative": "speech, talking, voice, singing, low quality, distorted",
+     "prompt": "A short sad descending melody on a vintage analog synthesizer that ends in crackling static."},
+    {"id": "ambient", "seconds": 30.0, "takes": 3,
+     "prompt": "Quiet room tone of an old underground laboratory: a steady low electrical hum, softly buzzing vacuum tubes, an occasional distant Geiger counter tick and faint air ventilation."}
+  ]
+}
