@@ -74,6 +74,7 @@ async function arenaFight(id){
   G.arena.fightError = '';
   try{
     const d = await arenaApi('/api/programs/' + encodeURIComponent(id));
+    if(G.screen !== 'arena') return;   // the player moved on (another mode, the Zone) while this loaded
     G.custom = {name:d.program.name, avatar:d.program.avatar, cards:d.program.cards};
     G.mode = 'ai'; G.bot = 'custom'; G.names = ['Player', d.program.name]; G.builds = [starter(), []];
     startBattle();
