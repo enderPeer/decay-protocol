@@ -954,6 +954,8 @@ details.ref summary{cursor:pointer;font-weight:600;padding:4px 0;color:var(--ink
   color:var(--amber);
 }
 .handoff .big .ico{width:40px;height:40px}
+/* the button carries a player's name (up to 18 characters): on a phone it wraps inside the card */
+.handoff .btn{white-space:normal;overflow-wrap:anywhere}
 
 /* ---------- battle ---------- */
 .battle-bar{
