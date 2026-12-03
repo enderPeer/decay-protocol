@@ -1,0 +1,34 @@
+{
+  "styles": {
+    "tex": "seamless tileable surface texture seen straight on, flat even lighting, no perspective, no objects, no shadows, painterly digital painting, muted earthy palette, no text, no letters, no watermark",
+    "chamber": "painterly digital illustration in a gritty retro-industrial dieselpunk style, worn gunmetal, brass and copper, rivets, scratches, very dark low-key lighting, deep olive-black shadows, soft vignette, centered symmetrical composition, empty middle, no creature, no people, no text, no letters, no watermark"
+  },
+  "jobs": [
+    {
+      "id": "texgun",
+      "style": "tex",
+      "w": 768,
+      "h": 768,
+      "seeds": [
+        51,
+        52,
+        53,
+        54
+      ],
+      "prompt": "a weathered gunmetal steel plate, fine scratches, worn dark paint, faint rust stains and grime"
+    },
+    {
+      "id": "chamber",
+      "style": "chamber",
+      "w": 1024,
+      "h": 1024,
+      "seeds": [
+        61,
+        62,
+        63,
+        64
+      ],
+      "prompt": "the empty inside of a cylindrical specimen containment chamber in an old laboratory, thick curved glass, brass ribs and riveted frame, a faint yellow-green glow rising from a grated floor, tiny floating particles"
+    }
+  ]
+}

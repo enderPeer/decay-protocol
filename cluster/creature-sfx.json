@@ -1,0 +1,12 @@
+{
+  "takes": 4,
+  "steps": 100,
+  "negative": "speech, talking, voice, singing, music, low quality, distorted",
+  "sounds": [
+    {"id": "print",  "seconds": 1.0, "prompt": "A short electronic hologram printer buzz with a soft rising chirp."},
+    {"id": "create", "seconds": 2.0, "prompt": "A powerful electrical surge charging up with crackling arcs, ending in a deep bass thump."},
+    {"id": "hatch",  "seconds": 1.5, "prompt": "A hiss of steam releasing from a pressurized glass chamber as its door unlocks."},
+    {"id": "detach", "seconds": 1.0, "prompt": "A metal part snaps off a machine and clatters onto a steel floor."},
+    {"id": "servo",  "seconds": 0.8, "prompt": "A small quick servo motor whir, like a mechanical eye opening."}
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "styles": {
+    "plain": "painterly"
+  },
+  "jobs": [
+    {
+      "id": "mtcopper",
+      "style": "plain",
+      "w": 1024,
+      "h": 1024,
+      "seeds": [
+        51,
+        52,
+        53,
+        54,
+        55,
+        56
+      ],
+      "prompt": "a flat surface of oxidized copper sheet, warm reddish-brown metal with darker tarnish, small patches of dull teal patina, fine scratches and a faint hammered texture, no rivets, no seams, hand-painted game texture from a gritty retro-industrial dieselpunk art pack, painterly digital illustration with soft visible brush strokes, weathered laboratory hardware, muted earthy palette, the surface fills the entire frame edge to edge, flat orthographic view straight onto the surface, flat even diffuse lighting, seamless tileable texture, no objects, no perspective, no horizon, no vignette, no cast shadows, no glow, no text, no letters, no numbers, no watermark"
+    },
+    {
+      "id": "mtenamel",
+      "style": "plain",
+      "w": 1024,
+      "h": 1024,
+      "seeds": [
+        51,
+        52,
+        53,
+        54,
+        55,
+        56
+      ],
+      "prompt": "a flat surface of old cream-colored enamel paint on metal, slightly yellowed, small chips and flakes revealing dark metal underneath, light grime in the cracks, fine crazing cracks in the paint, no rivets, no seams, hand-painted game texture from a gritty retro-industrial dieselpunk art pack, painterly digital illustration with soft visible brush strokes, weathered laboratory hardware, muted earthy palette, the surface fills the entire frame edge to edge, flat orthographic view straight onto the surface, flat even diffuse lighting, seamless tileable texture, no objects, no perspective, no horizon, no vignette, no cast shadows, no glow, no text, no letters, no numbers, no watermark"
+    },
+    {
+      "id": "wriso",
+      "style": "plain",
+      "w": 1024,
+      "h": 1024,
+      "seeds": [
+        51,
+        52,
+        53,
+        54,
+        55,
+        56
+      ],
+      "prompt": "a web of thin glowing yellow-green radioactive cracks and hairline fissures with tiny glowing specks, like irradiated fractures in metal, isolated hand-painted glowing effect from a gritty retro-industrial dieselpunk game art pack, painterly digital illustration, scattered evenly over the whole frame and touching all four edges, flat orthographic view, on a plain flat pure black background, no surface, no objects, no text, no letters, no numbers, no watermark"
+    }
+  ]
+}

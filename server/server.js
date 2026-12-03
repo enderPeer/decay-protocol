@@ -151,7 +151,7 @@ const server = http.createServer(async (req, res) => {
     if(req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'text/plain; charset=utf-8', 'Method not allowed');
     if(limited('page:' + ip, 240, 60000)) return send(res, 429, 'text/plain; charset=utf-8', 'Too many requests');
     if(STATIC[p]) return sendStatic(res, STATIC[p]);
-    if(/^\/assets\/(portraits|moves|bg)\/[a-z0-9-]+\.webp$/.test(p)) return sendStatic(res, [p.slice(1), 'image/webp'], 'public, max-age=86400');
+    if(/^\/assets\/(portraits|moves|bg|creature)\/[a-z0-9-]+\.webp$/.test(p)) return sendStatic(res, [p.slice(1), 'image/webp'], 'public, max-age=86400');
     if(/^\/assets\/(bg\/[a-z0-9-]+\.(webm|mp4)|sfx\/[a-z0-9-]+\.mp3)$/.test(p)) return sendMedia(req, res, p.slice(1), MEDIA[p.split('.').pop()]);
     if(/^\/assets\/fonts\/[a-z0-9-]+\.woff2$/.test(p)) return sendStatic(res, [p.slice(1), 'font/woff2'], 'public, max-age=2592000');
     if(p === '/arena' || p === '/arena/') return html(res, 200, pages.leaderboard(arena.standings()));
