@@ -537,9 +537,18 @@ async function autoRun(){
 
 /* ---------- rendering & input ---------- */
 const SCREENS = {home:renderHome, bots:renderBots, guide:renderGuide, handoff:renderHandoff, build:renderBuild, battle:renderBattle};
+/* A redraw replaces every control, so the one with keyboard focus is found again in the new page by its tag and
+   data-* attributes (the nth of several alike) and focused, caret and all. Otherwise each press would throw a
+   keyboard player back to the top of the page. */
+const ctlKey = el => el.tagName + JSON.stringify(el.dataset);
+const ctlsLike = k => [...$('#app').querySelectorAll('button, input, select')].filter(e => ctlKey(e) === k);
 function render(){
   G.redrawDue = false;
+  const a = document.activeElement, k = a && $('#app').contains(a) && Object.keys(a.dataset || {}).length ? ctlKey(a) : null;
+  const n = k ? ctlsLike(k).indexOf(a) : -1, caret = n >= 0 && typeof a.selectionStart === 'number' ? [a.selectionStart, a.selectionEnd] : null;
   $('#app').innerHTML = SCREENS[G.screen]();
+  const f = n >= 0 && ctlsLike(k)[n];
+  if(f && !f.disabled){ f.focus({preventScroll:true}); if(caret) f.setSelectionRange(...caret); }
   FX.scene(G.screen);
   if(G.screen !== G.lastScreen){ window.scrollTo(0, 0); G.lastScreen = G.screen; }
   if(G.clash) G.clash.fresh = false;
