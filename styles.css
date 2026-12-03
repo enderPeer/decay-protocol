@@ -48,7 +48,7 @@
 
   --ink:#eae5d7;
   --ink-dim:#9e9a8d;
-  --ink-faint:#68695e;
+  --ink-faint:#8a8b7e;   /* 4.8-5.8:1 on every panel: small labels need 4.5:1 (WCAG AA) */
 
   --amber:#e59a24;
   --amber-hi:#f2b44b;
