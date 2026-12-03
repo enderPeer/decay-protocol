@@ -320,8 +320,8 @@ function creatureSVG(cards, o = {}){
      it repairs; never on top of another drone. A drone with nothing to tend parks beside the head. */
   const outer = y => y < 0 ? HW / 2 : halfW(y) + 4, spots = [];
   const settle = (x, y, sg) => {                         // the nearest spot at least 18 units from every drone
-    for(let r = 0; r < 24; r++){
-      const dx = sg * Math.floor(r / 6) * 16, dy = (r % 2 ? -1 : 1) * Math.ceil(r % 6 / 2) * 18;
+    for(let r = 0; r < 24; r++){                         // 4 columns of 6, all 18 apart: room for 14 drones on one spot
+      const dx = sg * Math.floor(r / 6) * 18, dy = (r % 2 ? -1 : 1) * Math.ceil(r % 6 / 2) * 18;
       if(spots.every(([u, v]) => Math.hypot(u - x - dx, v - y - dy) >= 18)) return [x + dx, y + dy];
     }
     return [x, y];
