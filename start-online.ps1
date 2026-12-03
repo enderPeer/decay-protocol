@@ -4,7 +4,9 @@
   1. starts the Node arena server on 127.0.0.1
   2. connects it to Cloudflare:
      - with the fixed tunnel from setup-tunnel.ps1 (server\data\tunnel-token.txt exists): the
-       workers.dev front door reaches the server through Workers VPC; nothing else changes;
+       workers.dev front door reaches the server through Workers VPC, so normally nothing else
+       changes (if a start without the token left its quick tunnel in the front door or in
+       online.json, this puts the permanent address back in both);
      - otherwise with a quick tunnel (random https://*.trycloudflare.com address), then points the
        front door at it and publishes the address in online.json, so the GitHub Pages copy finds it
 .EXAMPLE
@@ -33,10 +35,24 @@ function Start-Hidden([string]$cmdLine) {
   Start-Process -FilePath $env:ComSpec -WindowStyle Hidden -PassThru -WorkingDirectory $root -ArgumentList "/d /s /c `"$cmdLine`""
 }
 
+# The port must be free. If another process holds it, the new server would quit at once while
+# that process answered the health check below, and this script would report a server that never ran.
+# stop-online.ps1 has just ended the earlier run, so give that server a moment to let go of it.
+function Test-PortTaken { $c = [Net.Sockets.TcpClient]::new(); try { $c.ConnectAsync('127.0.0.1', $Port).Wait(1000) } catch { $false } finally { $c.Dispose() } }
+$taken = $true
+for ($i = 0; $i -lt 10 -and $taken; $i++) { $taken = Test-PortTaken; if ($taken) { Start-Sleep -Milliseconds 500 } }
+if ($taken) { throw "Port $Port is already in use by another process (not one this script started). Stop it, or pass another -Port, and try again." }
+
 Write-Host 'Starting arena server...' -ForegroundColor Cyan
 Remove-Item $tunnelLog -ErrorAction SilentlyContinue
 $env:PORT = "$Port"
 $server = Start-Hidden "`"$($node.Source)`" `"$root\server\server.js`" >> `"$serverLog`" 2>&1"
+# Recorded at once, so stop-online.ps1 can stop it even if a later step fails.
+$state = [ordered]@{
+  server = $server.Id; serverStarted = $server.StartTime.ToString('o')
+  tunnel = $null; tunnelStarted = $null; port = $Port; url = $null
+}
+$state | ConvertTo-Json | Set-Content $pidFile -Encoding utf8
 $health = $null
 for ($i = 0; $i -lt 40 -and -not $health; $i++) {
   Start-Sleep -Milliseconds 500
@@ -46,50 +62,111 @@ if (-not $health) {
   Get-Content $serverLog -Tail 20 -ErrorAction SilentlyContinue
   throw "The arena server did not start. See $serverLog"
 }
+# Second guard for a process that took the port after the check above.
+if ($server.HasExited) {
+  Get-Content $serverLog -Tail 5 -ErrorAction SilentlyContinue
+  throw "The new arena server quit; another process answered on port $Port. See $serverLog"
+}
 Write-Host ("  server ok: {0} programs, {1} games played" -f $health.programs, $health.games) -ForegroundColor Green
 
-$state = [ordered]@{
-  server = $server.Id; serverStarted = $server.StartTime.ToString('o')
-  tunnel = $null; tunnelStarted = $null; port = $Port; url = $null
+$tokenFile = Join-Path $data 'tunnel-token.txt'
+$token = if (Test-Path $tokenFile) { "$(Get-Content $tokenFile -Raw)".Trim() } else { '' }
+$workerUrlFile = Join-Path $data 'worker-url.txt'   # the permanent address, from setup-worker.ps1
+$workerUrl = if (Test-Path $workerUrlFile) { (Get-Content $workerUrlFile -Raw).Trim() } else { $null }
+$wrangler = Join-Path $root 'worker\node_modules\.bin\wrangler.cmd'
+$onlineFile = Join-Path $root 'online.json'
+$remote = git -C $root remote get-url origin 2>$null
+$pagesUrl = if ($remote -match 'github\.com[:/]([^/]+)/([^/]+?)(\.git)?$') { "https://$($Matches[1].ToLower()).github.io/$($Matches[2])/" } else { $null }
+
+# Asks the permanent address for the server's health until it answers (one try every 2 s or so).
+function Wait-Live([int]$Tries) {
+  for ($i = 0; $i -lt $Tries; $i++) {
+    Start-Sleep -Seconds 2
+    try { if ((Invoke-RestMethod "$workerUrl/api/health" -TimeoutSec 8).ok) { return $true } } catch {}
+  }
+  $false
+}
+# Deploys the front door (worker/); the arguments go on to wrangler. True when the deploy worked.
+function Update-FrontDoor([string[]]$Extra = @()) {
+  $env:WRANGLER_SEND_METRICS = 'false'
+  Push-Location (Join-Path $root 'worker')
+  try { & $wrangler deploy @Extra *> (Join-Path $data 'worker-deploy.log'); $LASTEXITCODE -eq 0 }
+  finally { Pop-Location }
+}
+# Puts the address in online.json, where the static GitHub Pages copy of the game looks for the
+# server, and commits and pushes it unless -NoPublish. Nothing happens when it is already there.
+function Publish-Address([string]$Address) {
+  $published = try { (Get-Content $onlineFile -Raw | ConvertFrom-Json).arena } catch { $null }
+  if ($published -eq $Address) { Write-Host 'GitHub Pages already points at this address; nothing to publish.' -ForegroundColor Green; return }
+  [ordered]@{ arena = $Address; updated = (Get-Date).ToUniversalTime().ToString('o') } | ConvertTo-Json | Set-Content $onlineFile -Encoding utf8
+  if ($NoPublish) {
+    Write-Host 'Skipped publishing (-NoPublish).' -ForegroundColor Yellow
+  } elseif (-not $remote) {
+    Write-Warning 'No git remote "origin" yet, so the address was not published.'
+  } else {
+    Write-Host 'Publishing the address to GitHub Pages...' -ForegroundColor Cyan
+    git -C $root add online.json
+    git -C $root commit --quiet -m "Arena online at $Address" | Out-Null
+    git -C $root push --quiet
+    if ($LASTEXITCODE -ne 0) { Write-Warning 'git push failed; the static page still points to the previous address.' }
+    else { Write-Host '  pushed (GitHub Pages picks it up in about a minute)' -ForegroundColor Green }
+  }
 }
 
 # The fixed tunnel (setup-tunnel.ps1). The token goes to cloudflared through its environment,
-# so it never shows up in a process list. Nothing is redeployed or published: the front door
-# already reaches this tunnel through its Workers VPC binding.
-$tokenFile = Join-Path $data 'tunnel-token.txt'
-$workerUrlFile = Join-Path $data 'worker-url.txt'
-if (Test-Path $tokenFile) {
+# so it never shows up in a process list. Normally nothing is redeployed or published: the
+# front door already reaches this tunnel through its Workers VPC binding.
+if ($token) {
   Write-Host 'Connecting the fixed Cloudflare tunnel...' -ForegroundColor Cyan
-  $env:TUNNEL_TOKEN = (Get-Content $tokenFile -Raw).Trim()
-  $tunnel = Start-Hidden "`"$($cf.Source)`" tunnel --no-autoupdate --loglevel info run >> `"$tunnelLog`" 2>&1"
-  Remove-Item Env:TUNNEL_TOKEN
-  $state.tunnel = $tunnel.Id; $state.tunnelStarted = $tunnel.StartTime.ToString('o'); $state.url = 'fixed tunnel'
-  $state | ConvertTo-Json | Set-Content $pidFile -Encoding utf8
+  # cloudflared quits at once when it cannot reach Cloudflare at all (for example when the
+  # network is not up yet after logon), so start it again a few times with growing pauses.
   $connected = $false
-  for ($i = 0; $i -lt 60 -and -not $connected; $i++) {
-    Start-Sleep -Seconds 1
-    $log = Get-Content $tunnelLog -Raw -ErrorAction SilentlyContinue
-    if ($log -match 'Registered tunnel connection') { $connected = $true }
-    elseif ($tunnel.HasExited) { break }
+  $attempts = 5
+  for ($attempt = 1; $attempt -le $attempts -and -not $connected; $attempt++) {
+    if ($attempt -gt 1) {
+      $wait = 20 * ($attempt - 1)
+      Write-Host "  cloudflared stopped before it connected; retrying in $wait s (attempt $attempt of $attempts)..." -ForegroundColor Yellow
+      Start-Sleep -Seconds $wait
+    }
+    Remove-Item $tunnelLog -ErrorAction SilentlyContinue
+    $env:TUNNEL_TOKEN = $token
+    try { $tunnel = Start-Hidden "`"$($cf.Source)`" tunnel --no-autoupdate --loglevel info run >> `"$tunnelLog`" 2>&1" }
+    finally { Remove-Item Env:TUNNEL_TOKEN -ErrorAction SilentlyContinue }
+    $state.tunnel = $tunnel.Id; $state.tunnelStarted = $tunnel.StartTime.ToString('o'); $state.url = 'fixed tunnel'
+    $state | ConvertTo-Json | Set-Content $pidFile -Encoding utf8
+    for ($i = 0; $i -lt 60 -and -not $connected; $i++) {
+      Start-Sleep -Seconds 1
+      $log = Get-Content $tunnelLog -Raw -ErrorAction SilentlyContinue
+      if ($log -match 'Registered tunnel connection') { $connected = $true }
+      elseif ($tunnel.HasExited) { break }
+    }
+    if (-not $connected -and -not $tunnel.HasExited) { break }   # still trying on its own: leave it be
   }
   if (-not $connected) {
     Get-Content $tunnelLog -Tail 20 -ErrorAction SilentlyContinue
-    throw "The fixed tunnel did not connect. See $tunnelLog (it needs outbound UDP 7844)."
+    if ($tunnel.HasExited) { throw "The fixed tunnel did not connect. See $tunnelLog (cloudflared needs the network and outbound port 7844)." }
+    throw "The fixed tunnel has not connected within a minute; cloudflared keeps trying in the background. See $tunnelLog."
   }
   Write-Host '  tunnel connected' -ForegroundColor Green
-  $workerUrl = if (Test-Path $workerUrlFile) { (Get-Content $workerUrlFile -Raw).Trim() } else { $null }
   if ($workerUrl) {
-    $live = $false
-    for ($i = 0; $i -lt 30 -and -not $live; $i++) {
-      Start-Sleep -Seconds 2
-      try { $live = [bool](Invoke-RestMethod "$workerUrl/api/health" -TimeoutSec 8).ok } catch {}
+    $live = Wait-Live 20
+    if (-not $live -and (Test-Path $wrangler)) {
+      # A start without the token since then left its quick tunnel in the front door (ORIGIN),
+      # which wins over the binding. A plain deploy clears it.
+      Write-Host '  the permanent address does not answer; redeploying the front door for the fixed tunnel...' -ForegroundColor Yellow
+      if (Update-FrontDoor) { $live = Wait-Live 30 }
+      else { Write-Warning "The Worker deploy failed (see $data\worker-deploy.log)." }
     }
-    if ($live) { Write-Host "  permanent address is live: $workerUrl" -ForegroundColor Green }
+    if ($live) {
+      Write-Host "  permanent address is live: $workerUrl" -ForegroundColor Green
+      Publish-Address $workerUrl   # in case a start without the token published its quick tunnel
+    }
     else { Write-Warning "The tunnel is connected but $workerUrl does not answer yet; give it a minute." }
   }
   Write-Host ''
   Write-Host 'DECAY//PROTOCOL is online (fixed tunnel)' -ForegroundColor Magenta
   if ($workerUrl) { Write-Host "  Permanent address   : $workerUrl"; Write-Host "  Dynamic arena pages : $workerUrl/arena" }
+  if ($pagesUrl) { Write-Host "  Static game (Pages) : $pagesUrl" }
   Write-Host "  Logs                : $data"
   Write-Host '  Stop with           : ./stop-online.ps1'
   return
@@ -144,51 +221,16 @@ else { Write-Warning 'The tunnel is up but not answering yet. New quick tunnels 
 # Permanent address (set up once with setup-worker.ps1): point the workers.dev front door
 # at this tunnel. Then the address the game uses never changes and nothing needs pushing.
 $publicUrl = $url
-$workerUrl = $null
-$workerUrlFile = Join-Path $data 'worker-url.txt'
-$wrangler = Join-Path $root 'worker\node_modules\.bin\wrangler.cmd'
-if ((Test-Path $wrangler) -and (Test-Path $workerUrlFile)) {
-  $workerUrl = (Get-Content $workerUrlFile -Raw).Trim()
+if ((Test-Path $wrangler) -and $workerUrl) {
   Write-Host "Pointing the permanent address at the new tunnel..." -ForegroundColor Cyan
-  $env:WRANGLER_SEND_METRICS = 'false'
-  Push-Location (Join-Path $root 'worker')
-  try { & $wrangler deploy --var "ORIGIN:$url" *> (Join-Path $data 'worker-deploy.log'); $deployed = ($LASTEXITCODE -eq 0) }
-  finally { Pop-Location }
-  $live = $false
-  if ($deployed) {
-    # The old tunnel is gone, so a healthy answer means the new deploy is serving.
-    for ($i = 0; $i -lt 30 -and -not $live; $i++) {
-      Start-Sleep -Seconds 2
-      try { $live = [bool](Invoke-RestMethod "$workerUrl/api/health" -TimeoutSec 8).ok } catch {}
-    }
-  }
+  # ORIGIN wins over the Workers VPC binding, and the old tunnel is gone, so a healthy answer
+  # means the new deploy is serving.
+  $live = (Update-FrontDoor @('--var', "ORIGIN:$url")) -and (Wait-Live 30)
   if ($live) { $publicUrl = $workerUrl; Write-Host "  permanent address is live: $workerUrl" -ForegroundColor Green }
   else { Write-Warning "The permanent address did not come up (see server\data\worker-deploy.log). Publishing the tunnel address instead." }
 }
 
-# Publish the address so the static GitHub Pages copy of the game can find the server.
-$onlineFile = Join-Path $root 'online.json'
-$published = try { (Get-Content $onlineFile -Raw | ConvertFrom-Json).arena } catch { $null }
-$pagesUrl = $null
-$remote = git -C $root remote get-url origin 2>$null
-if ($remote -match 'github\.com[:/]([^/]+)/([^/]+?)(\.git)?$') { $pagesUrl = "https://$($Matches[1].ToLower()).github.io/$($Matches[2])/" }
-if ($published -eq $publicUrl) {
-  Write-Host 'GitHub Pages already points at this address; nothing to publish.' -ForegroundColor Green
-} else {
-  [ordered]@{ arena = $publicUrl; updated = (Get-Date).ToUniversalTime().ToString('o') } | ConvertTo-Json | Set-Content $onlineFile -Encoding utf8
-  if ($NoPublish) {
-    Write-Host 'Skipped publishing (-NoPublish).' -ForegroundColor Yellow
-  } elseif (-not $remote) {
-    Write-Warning 'No git remote "origin" yet, so the address was not published.'
-  } else {
-    Write-Host 'Publishing the address to GitHub Pages...' -ForegroundColor Cyan
-    git -C $root add online.json
-    git -C $root commit --quiet -m "Arena online at $publicUrl" | Out-Null
-    git -C $root push --quiet
-    if ($LASTEXITCODE -ne 0) { Write-Warning 'git push failed; the static page still points to the previous address.' }
-    else { Write-Host '  pushed (GitHub Pages picks it up in about a minute)' -ForegroundColor Green }
-  }
-}
+Publish-Address $publicUrl
 
 Write-Host ''
 Write-Host 'DECAY//PROTOCOL is online' -ForegroundColor Magenta

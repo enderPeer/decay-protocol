@@ -45,6 +45,7 @@ if ($info.ok -and $info.out -match "ID:\s*($uuid)") {
 }
 
 # 2. Its token. Same API call wrangler's "tunnel run" makes, with the login wrangler just refreshed.
+#    It is saved only once the VPC service is right, so a failure below leaves the old setup working.
 Write-Host 'Fetching the tunnel token...' -ForegroundColor Cyan
 $who = Invoke-Wrangler @('whoami')
 if ($who.out -notmatch '\b([0-9a-f]{32})\b') { throw 'Could not read the Cloudflare account id from "wrangler whoami".' }
@@ -55,28 +56,41 @@ if (-not $login) { throw "No wrangler login found in $config. Log in first: work
 $reply = Invoke-RestMethod -Uri "https://api.cloudflare.com/client/v4/accounts/$account/cfd_tunnel/$tunnelId/token" `
   -Headers @{ Authorization = "Bearer $($login.Matches[0].Groups[1].Value)" }
 if (-not $reply.success -or -not $reply.result) { throw 'Cloudflare did not return a tunnel token.' }
-$tokenFile = Join-Path $data 'tunnel-token.txt'
-Set-Content -Path $tokenFile -Value ([string]$reply.result) -NoNewline -Encoding ascii
-Write-Host "  saved to $tokenFile (not committed)" -ForegroundColor Green
+$token = [string]$reply.result
+Write-Host '  received'
 
 # 3. The VPC service: where the tunnel delivers the Worker's requests (the arena server on this PC).
 Write-Host "VPC service '$Service'..." -ForegroundColor Cyan
-$serviceId = $null
 $list = Invoke-Wrangler @('vpc', 'service', 'list')
+if (-not $list.ok) { Write-Host $list.out; throw 'Could not list the VPC services.' }
+# One table row per service: id, name, type, ports, host, the tunnel's first 8 characters + "...".
+# The pattern does not rely on the table's line characters, which a non-UTF-8 console garbles.
+$serviceId = $null; $current = $false
 foreach ($line in ($list.out -split "`n")) {
-  if ($line -match "\b$([regex]::Escape($Service))\b") {
-    $ids = [regex]::Matches($line, $uuid) | ForEach-Object Value | Where-Object { $_ -ne $tunnelId }
-    if ($ids) { $serviceId = @($ids)[0] }
+  if ($line -match "($uuid)\s+\S+\s+(\S+)\s.*?\b([0-9a-f]{8})\.\.\." -and $Matches[2] -eq $Service) {
+    $serviceId = $Matches[1]
+    $current = ($Matches[3] -eq $tunnelId.Substring(0, 8)) -and ($line -match "HTTP:$Port\b") -and ($line -match '\b127\.0\.0\.1\b')
+    if ($current) { break }
   }
 }
-if ($serviceId) { Write-Host "  exists: $serviceId" }
-else {
-  $made = Invoke-Wrangler @('vpc', 'service', 'create', $Service, '--type', 'http', '--tunnel-id', $tunnelId, '--ipv4', '127.0.0.1', '--http-port', "$Port")
+$where = @('--type', 'http', '--tunnel-id', $tunnelId, '--ipv4', '127.0.0.1', '--http-port', "$Port")
+if ($current) { Write-Host "  exists: $serviceId" }
+elseif ($serviceId) {
+  # Same name, but it still leads to another tunnel or port (an older setup): point it here.
+  $moved = Invoke-Wrangler (@('vpc', 'service', 'update', $serviceId, '--name', $Service) + $where)
+  if (-not $moved.ok) { Write-Host $moved.out; throw "Could not point the VPC service '$Service' at this tunnel." }
+  Write-Host "  pointed at this tunnel: $serviceId" -ForegroundColor Green
+} else {
+  $made = Invoke-Wrangler (@('vpc', 'service', 'create', $Service) + $where)
   $ids = [regex]::Matches($made.out, $uuid) | ForEach-Object Value | Where-Object { $_ -ne $tunnelId }
   if (-not $made.ok -or -not $ids) { Write-Host $made.out; throw 'Could not create the VPC service.' }
   $serviceId = @($ids)[0]
   Write-Host "  created: $serviceId" -ForegroundColor Green
 }
+
+$tokenFile = Join-Path $data 'tunnel-token.txt'
+Set-Content -Path $tokenFile -Value $token -NoNewline -Encoding ascii
+Write-Host "Tunnel token saved to $tokenFile (not committed)" -ForegroundColor Green
 
 # 4. Bind the Worker to it and deploy once. From now on starting the server needs no redeploy.
 $toml = Join-Path $workerDir 'wrangler.toml'

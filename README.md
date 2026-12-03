@@ -67,8 +67,11 @@ live leaderboard at `/arena`). It shows a friendly "server offline" page while t
   longer matters. A shared secret lets the server trust the visitor IP the Worker passes on,
   so per-player rate limits still work.
 - **Fallback**: without the fixed tunnel (no `server/data/tunnel-token.txt`), `start-online.ps1`
-  opens a quick tunnel with a random address, redeploys the Worker with it (`ORIGIN`), and
-  publishes it in `online.json` if the Worker is missing.
+  opens a quick tunnel with a random address and redeploys the Worker with it (`ORIGIN`, which
+  wins over the binding while it is set). If the Worker is missing or does not answer, it
+  publishes the raw tunnel address in `online.json` instead. The next start with the fixed tunnel
+  notices a silent permanent address, clears `ORIGIN` with one plain deploy, and puts the
+  permanent address back in `online.json`.
 
 ## Running the online arena
 
@@ -94,6 +97,10 @@ cd worker; .\node_modules\.bin\wrangler.cmd login; cd ..   # after npm install i
 (127.0.0.1:8787 on the tunnel's machine), saves the tunnel token to
 `server/data/tunnel-token.txt` (never committed), binds the Worker to the service and deploys
 it once. The tunnel needs outbound UDP 7844, because Workers VPC uses QUIC.
+
+On the fixed tunnel `start-online.ps1` does not redeploy the Worker, so after changing
+`worker/index.js` deploy it yourself: `cd worker; .\node_modules\.bin\wrangler.cmd deploy`
+(without `--var`, which would set `ORIGIN` and take precedence over the tunnel).
 
 The arena is only online while this PC is on and the script's processes are running.
 Data lives in `server/data/arena.json` (not committed).
