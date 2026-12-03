@@ -162,6 +162,12 @@ function stSpecimen(c){
   try{ return `<div class="br-specimen">${typeof crDefs === 'function' ? crDefs() : ''}${creatureSVG(stCards(c.enemy.cards), {live:true, label:`${c.enemy.name}, assembled from its program`})}</div>`; }
   catch(e){ return ''; }
 }
+/* Your own program growing into a creature in the editor, as in the normal editor (creature.js). */
+function stOwnSpecimen(){
+  if(typeof specimenPanel !== 'function') return '';
+  try{ return `<div class="st-specimen">${specimenPanel()}</div>`; }
+  catch(e){ return ''; }
+}
 function stConditions(c){
   const out = [c.shield ? `<span class="pill st-shield">${icon('guard')} Shielded: nothing decays</span>` : `<span class="pill st-hot">${icon('rad')} Radiation: cards decay</span>`];
   if(stMax(c) < MAX_CARDS) out.push(`<span class="pill">${icon('code')} ${stMax(c)} cards at most</span>`);
@@ -395,6 +401,7 @@ function stBuild(){
           ${c.enemy.desc ? `<p class="muted" style="font-size:13px;margin:0 0 6px">${c.enemy.desc}</p>` : ''}
           ${stCode(c.enemy.cards, c.enemy.notes)}
         </div>
+        ${stOwnSpecimen()}
       </aside>
     </div>
   </main>`;

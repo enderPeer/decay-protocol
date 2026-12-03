@@ -426,7 +426,7 @@ function endGame(w, title, sub){
     : G.mode === 'online' ? (w === G.online.room.you ? 'Victory!' : 'Defeat') : `${P[w].name} wins!`;
   G.over = {winner:w, title, sub}; G.overHidden = false; G.auto = false;
   addLog(w < 0 ? 'death' : 'win', `<b>${esc(title)}</b> ${esc(sub)}`);
-  const mine = G.mode === 'ai' ? 0 : G.mode === 'online' ? G.online.room.you : -1;   // -1: nobody's side to take
+  const mine = G.mode === 'ai' || G.mode === 'story' ? 0 : G.mode === 'online' ? G.online.room.you : -1;   // -1: nobody's side to take
   FX.end(w < 0 ? 'draw' : mine < 0 || w === mine ? 'win' : 'lose');
 }
 function startBattle(){
