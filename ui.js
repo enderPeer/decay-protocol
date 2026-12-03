@@ -440,6 +440,7 @@ function startBattle(){
     G.builds[1] = G.custom.cards.map(a => mk(...a)); G.names[1] = G.custom.name; G.avatars = ['p1', G.custom.avatar || 'random'];
   } else if(G.mode === 'ai'){
     const keys = Object.keys(PRESETS), k = G.bot === 'random' ? keys[rnd(keys.length)] : G.bot;
+    if(G.bot === 'random') G.bot = k;   // revealed: Rematch and the editor mean this bot now (picking Mystery bot again re-rolls)
     G.builds[1] = PRESETS[k].make(); G.names[1] = PRESETS[k].name; G.avatars = ['p1', k];
   } else G.avatars = ['p1', 'p2'];
   G.players = [0, 1].map(i => newPlayer(G.names[i], G.mode === 'pvp' || i === 0, G.builds[i]));
