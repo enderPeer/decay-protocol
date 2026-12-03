@@ -149,7 +149,7 @@ async function api(req, res, p, ip){
   if(p === '/api/rooms' && req.method === 'POST'){
     if(limited('room:' + ip, 20, 10 * 60000)) return json(res, 429, {error:'Too many rooms created from here. Try again in a few minutes.'});
     const body = Object(await readJson(req, 4096));
-    return json(res, 201, rooms.create(body.name));
+    return json(res, 201, rooms.create(body.name, ip));
   }
   if((m = p.match(/^\/api\/rooms\/([A-Za-z0-9]{5})(?:\/(join|program|next))?$/))){
     const code = m[1].toUpperCase(), action = m[2], token = String(req.headers['x-player-token'] || '');

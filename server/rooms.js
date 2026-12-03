@@ -7,7 +7,9 @@ const crypto = require('node:crypto');
 const E = require('../engine.js');
 const { ArenaError, validateCards, toCards } = require('./arena.js');
 
-const MAX_ROOMS = 300, IDLE_MS = 2 * 60 * 60 * 1000;
+// One network (IP) may hold only a share of the rooms, so a single client cannot fill them all.
+// Kept at 10 rather than 2 or 3: a classroom or a mobile carrier puts many players behind one address.
+const MAX_ROOMS = 300, MAX_PER_IP = 10, IDLE_MS = 2 * 60 * 60 * 1000;
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // no 0/O or 1/I mix-ups
 const rooms = new Map();
 
@@ -28,12 +30,12 @@ setInterval(prune, 10 * 60000).unref();
 function get(code){
   const r = rooms.get(String(code || '').toUpperCase());
   if(!r) throw new ArenaError('No room with that code. It may have expired.', 404);
-  r.touched = Date.now();
   return r;
 }
 function seatOf(r, token){
   const i = r.seats.findIndex(s => s && token && s.token === token);
   if(i < 0) throw new ArenaError('You are not a player in this room.', 403);
+  r.touched = Date.now();          // only its players keep a room alive, not anyone who knows the code
   return i;
 }
 // What one player is allowed to see. The opponent's program stays hidden until both are locked in.
@@ -48,11 +50,12 @@ function view(r, seat){
   };
 }
 
-function create(name){
+function create(name, ip){
   prune();
   if(rooms.size >= MAX_ROOMS) throw new ArenaError('Too many rooms are open right now. Please try again soon.', 503);
+  if([...rooms.values()].filter(r => r.ip === ip).length >= MAX_PER_IP) throw new ArenaError('Too many rooms are open from your network. Use one of them, or try again later.', 429);
   const token = newToken();
-  const r = {code:newCode(), touched:Date.now(), match:1, seed:newSeed(), result:null, draws:0, history:[],
+  const r = {code:newCode(), ip, touched:Date.now(), match:1, seed:newSeed(), result:null, draws:0, history:[],
              seats:[{name:clean(name, 'Player 1'), token, cards:null, wins:0}, null]};
   rooms.set(r.code, r);
   return {token, room:view(r, 0)};
@@ -62,6 +65,7 @@ function join(code, name){
   if(r.seats[1]) throw new ArenaError('That room already has two players.', 409);
   const token = newToken();
   r.seats[1] = {name:clean(name, 'Player 2'), token, cards:null, wins:0};
+  r.touched = Date.now();
   return {token, room:view(r, 1)};
 }
 function state(code, token){
