@@ -1,5 +1,7 @@
 # Permanent front door for the DECAY//PROTOCOL arena server.
-# ORIGIN (the current quick-tunnel address) is passed with --var on every deploy by start-online.ps1.
+# ORIGIN (a quick-tunnel address) is set with --var only by start-online.ps1's fallback (no
+# server/data/tunnel-token.txt). It wins over ORIGIN_VPC, and any plain `wrangler deploy` clears it.
+# On the fixed tunnel start-online.ps1 does not deploy: ship Worker changes with a plain deploy.
 # PROXY_SECRET is an encrypted Worker secret (wrangler secret put PROXY_SECRET), set once.
 name = "decay-protocol"
 main = "index.js"

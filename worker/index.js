@@ -1,11 +1,12 @@
 // DECAY//PROTOCOL front door: a permanent workers.dev address for the arena server on the host PC.
 //
 // Two ways to reach that server, set up by the scripts in the repo root:
-// - ORIGIN_VPC (preferred, setup-tunnel.ps1): a Workers VPC binding to a named Cloudflare Tunnel
-//   that runs on the host PC. The tunnel never changes, so starting the server needs no redeploy,
-//   and there is no public tunnel address at all: only this Worker can reach the server.
+// - ORIGIN_VPC (setup-tunnel.ps1): a Workers VPC binding to a named Cloudflare Tunnel that runs
+//   on the host PC. The tunnel never changes, so starting the server needs no redeploy, and there
+//   is no public tunnel address at all: only this Worker can reach the server.
 // - ORIGIN (fallback): the current quick-tunnel address, passed with --var by start-online.ps1
-//   every time a new quick tunnel opens.
+//   when it has no tunnel token. While set it wins, because it is newer than the binding; the next
+//   plain deploy (setup-tunnel.ps1, or start-online.ps1 back on the fixed tunnel) clears it.
 //
 // PROXY_SECRET (an encrypted Worker secret) lets the server trust the visitor IP this
 // Worker passes along, so per-player rate limits keep working behind the proxy.
@@ -36,10 +37,12 @@ export default {
     };
     let res;
     try {
-      // Through the VPC binding the URL only names the path; the VPC service decides where it goes.
-      res = env.ORIGIN_VPC
-        ? await env.ORIGIN_VPC.fetch(new Request(`http://localhost${url.pathname}${url.search}`, init))
-        : await fetch(new URL(url.pathname + url.search, env.ORIGIN), init);
+      // Both ways join the path to a fixed host as text: resolving it as a URL would let a path
+      // such as "//other.host/x" choose the host (and receive PROXY_SECRET). Through the VPC
+      // binding the host only labels the request; the VPC service decides where it goes.
+      res = env.ORIGIN
+        ? await fetch(new URL(env.ORIGIN).origin + url.pathname + url.search, init)
+        : await env.ORIGIN_VPC.fetch(new Request(`http://localhost${url.pathname}${url.search}`, init));
     } catch (e) {
       return offline(isApi);                 // tunnel not connected: the PC is off or the script stopped
     }
