@@ -192,6 +192,7 @@
 
 /* ---------- results ---------- */
 .story-over{width:min(660px,100%);max-height:calc(100vh - 40px);overflow:auto}
+.story-over:focus{outline:none}   /* focused so Space and Escape reach the battle keys; its buttons keep their own focus ring */
 .story-over.win{border-top-color:var(--isotope)}
 .story-over.lose{border-top-color:var(--crimson)}
 .story-over.win h2{color:var(--isotope)}

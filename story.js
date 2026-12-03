@@ -631,7 +631,7 @@ function stOverModal(){
        <button class="btn" data-a="rematch">${icon('counter')} Retry</button>
        <button class="btn ghost" data-a="story-map">${icon('st-route')} Story map</button>
        <button class="btn ghost" data-a="view-board">${icon('code')} View board</button>`;
-  return `<div class="overlay"><div class="card modal story-over ${win ? 'win' : draw ? 'draw' : 'lose'}" role="dialog" aria-modal="true" aria-label="${esc(o.title)}">
+  return `<div class="overlay"><div class="card modal story-over ${win ? 'win' : draw ? 'draw' : 'lose'}" role="dialog" aria-modal="true" aria-label="${esc(o.title)}" tabindex="-1">
     <div class="so-faces"><span class="avatar lg">${avatar('p1')}</span><span class="so-vs">${win ? icon('check') : icon('x')}</span><span class="avatar lg ${win ? 'down' : ''}">${avatar(c.enemy.avatar)}</span></div>
     <div class="eyebrow" style="margin-top:14px">${icon(win ? 'trophy' : 'skull')} ${stCell(idx)} · after ${G.round} round${G.round === 1 ? '' : 's'}</div>
     <h2>${esc(o.title)}</h2><p class="muted" style="margin:0">${esc(o.sub)}</p>
@@ -737,7 +737,9 @@ if(HAS_STORY){
     stAnnounce();
     if(G.screen !== 'battle') return;
     render();
-    if(G.over && !G.overHidden){ const b = document.querySelector('.story-over .btn.primary'); if(b) b.focus(); }
+    /* focus the dialog, not a button: Space and Escape then still reach ui.js (Escape hides the results; a focused
+       button would swallow both, and Space would press it), screen readers announce the dialog, Tab reaches its buttons */
+    if(G.over && !G.overHidden){ const d = document.querySelector('.story-over'); if(d) d.focus({preventScroll:true}); }
   };
   endGame = function(w, title, sub){
     if(!stFighting()) return baseEnd.apply(this, arguments);
