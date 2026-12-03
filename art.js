@@ -89,11 +89,12 @@ function moveArt(key, color = 'var(--line-strong)', cls = ''){
 }
 
 /* ---- the welcome screen's specimen photo with its telemetry strip ----
-   It moves (embers, oscilloscope, needles) unless the visitor asked for less motion:
+   It moves (embers, oscilloscope, needles) unless the visitor asked for less motion or less data (Save-Data):
    a 4-second loop animated from the still with Wan2.2 on the GPU cluster (cluster/gen-loop.py). */
 function heroArt(costText){
   const alt = 'Weathered metal instruction punch-cards over an analog Geiger counter and oscilloscope; the rightmost card is fracturing into glowing embers';
-  const moving = typeof matchMedia === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const moving = typeof matchMedia === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches
+    && !(typeof navigator !== 'undefined' && navigator.connection && navigator.connection.saveData);
   const media = moving
     ? `<video class="hero-art-img" autoplay muted loop playsinline poster="${asset('bg/hero-anim.webp')}" aria-label="${alt}">
         <source src="${asset('bg/hero-anim.webm')}" type="video/webm"><source src="${asset('bg/hero-anim.mp4')}" type="video/mp4"></video>`
