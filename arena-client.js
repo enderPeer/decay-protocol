@@ -79,7 +79,7 @@ async function arenaFight(id){
 }
 
 function renderArena(){
-  const A = G.arena, prog = arenaProgram(), per = A.info ? A.info.gamesPerPair : 8, myId = A.result && A.result.program.id;
+  const A = G.arena, saved = loadProgram(), prog = saved || arenaProgram(), per = A.info ? A.info.gamesPerPair : 8, myId = A.result && A.result.program.id;
   const pill = {online:'<span class="live"><i></i> Server online</span>', loading:'<span class="live wait"><i></i> Connecting…</span>',
                 offline:'<span class="live off"><i></i> Server offline</span>', idle:'<span class="live wait"><i></i> Not connected</span>'}[A.status];
   const pctOf = s => Math.round(s * 100);
@@ -123,7 +123,9 @@ function renderArena(){
       <aside>
         <div class="card">
           <h3>${icon('plus')} Enter your program</h3>
-          <p class="muted" style="font-size:13px;margin:0 0 10px">Uploads the program you last saved in the editor (${prog.length} card${prog.length > 1 ? 's' : ''}).</p>
+          <p class="muted" style="font-size:13px;margin:0 0 10px">${saved ? `Uploads the program you last saved in the editor (${prog.length} card${prog.length > 1 ? 's' : ''}).`
+            /* Saves are per site (GitHub Pages and the server copy each keep their own), so say when this one has none. */
+            : `No program is saved in this browser${location.host ? ` on ${esc(location.host)}` : ''} yet, so this uploads the starter program, ${esc(PRESETS.mender.name)}. Use <b>Edit program</b> to write your own.`}</p>
           <div class="code" style="margin-bottom:12px">${preview}</div>
           <label class="field"><span>Program name</span><input class="textin" data-arena="name" maxlength="24" value="${esc(A.name)}" placeholder="e.g. Glass Cannon"></label>
           <label class="field"><span>Your name (optional)</span><input class="textin" data-arena="author" maxlength="24" value="${esc(A.author)}" placeholder="anonymous"></label>
