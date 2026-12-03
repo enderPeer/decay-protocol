@@ -1492,5 +1492,9 @@ table.tbl tr.chosen td:first-child{box-shadow:inset 3px 0 0 var(--phosphor)}
 @media (max-width:860px){.sound-toggle{width:auto;padding:7px}}
 @media (prefers-reduced-motion:reduce){
   .page.shake,.mv.hit .move-art,.lifebar.hurt,.lifebar.healed{animation:none}
+  /* and the rest of the game: no endless spins and blinks, no pops, slides or rises */
+  .brand .logo .ico,.rad .ico,.live i,.mv.thinking .move-art,.mv.pop .move-art,.mv.pop .dmg,.cl.i1 .tx,.pline.fresh,.modal{animation:none}
+  .cl.f-crumble{animation-name:fcrumble}   /* a crumbling line still flashes red and fades, where it stands */
   .backdrop video{display:none}
 }
+@keyframes fcrumble{0%{background:rgba(224,90,71,.48)}100%{opacity:0}}
