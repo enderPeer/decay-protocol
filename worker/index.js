@@ -1,7 +1,11 @@
-// DECAY//PROTOCOL front door.
-// A permanent workers.dev address that forwards every request to the arena server's
-// current Cloudflare quick tunnel. start-online.ps1 redeploys this Worker with the new
-// tunnel address (ORIGIN) every time the tunnel restarts.
+// DECAY//PROTOCOL front door: a permanent workers.dev address for the arena server on the host PC.
+//
+// Two ways to reach that server, set up by the scripts in the repo root:
+// - ORIGIN_VPC (preferred, setup-tunnel.ps1): a Workers VPC binding to a named Cloudflare Tunnel
+//   that runs on the host PC. The tunnel never changes, so starting the server needs no redeploy,
+//   and there is no public tunnel address at all: only this Worker can reach the server.
+// - ORIGIN (fallback): the current quick-tunnel address, passed with --var by start-online.ps1
+//   every time a new quick tunnel opens.
 //
 // PROXY_SECRET (an encrypted Worker secret) lets the server trust the visitor IP this
 // Worker passes along, so per-player rate limits keep working behind the proxy.
@@ -13,7 +17,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const isApi = url.pathname.startsWith('/api/');
-    if (!env.ORIGIN) return offline(isApi);
+    if (!env.ORIGIN_VPC && !env.ORIGIN) return offline(isApi);
 
     const headers = new Headers(request.headers);
     headers.delete('host');
@@ -24,19 +28,24 @@ export default {
       headers.set('x-decay-client-ip', request.headers.get('cf-connecting-ip') || '');
     }
 
+    const init = {
+      method: request.method,
+      headers,
+      body: request.method === 'GET' || request.method === 'HEAD' ? null : request.body,
+      redirect: 'manual',
+    };
     let res;
     try {
-      res = await fetch(new URL(url.pathname + url.search, env.ORIGIN), {
-        method: request.method,
-        headers,
-        body: request.method === 'GET' || request.method === 'HEAD' ? null : request.body,
-        redirect: 'manual',
-      });
+      // Through the VPC binding the URL only names the path; the VPC service decides where it goes.
+      res = env.ORIGIN_VPC
+        ? await env.ORIGIN_VPC.fetch(new Request(`http://localhost${url.pathname}${url.search}`, init))
+        : await fetch(new URL(url.pathname + url.search, env.ORIGIN), init);
     } catch (e) {
-      return offline(isApi);
+      return offline(isApi);                 // tunnel not connected: the PC is off or the script stopped
     }
-    // 520-530 come from Cloudflare when the tunnel behind ORIGIN is gone (PC off, script stopped).
-    if (res.status >= 520 && res.status <= 530) return offline(isApi);
+    // 520-530 come from Cloudflare when a quick tunnel behind ORIGIN is gone; 502 from a named
+    // tunnel that is up while the server behind it is not.
+    if ((res.status >= 520 && res.status <= 530) || (env.ORIGIN_VPC && res.status === 502)) return offline(isApi);
     return res;
   },
 };
