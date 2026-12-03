@@ -26,7 +26,7 @@ Nothing you build lasts forever.
 live leaderboard at `/arena`). It shows a friendly "server offline" page while the host PC is off.
 
 - **Static page**: GitHub Pages serves the game (`index.html`, `styles.css`, `art.js`,
-  `engine.js`, `ui.js`, `arena-client.js`). Everything except the online arena works
+  `engine.js`, `ui.js`, `creature.js`, `arena-client.js`). Everything except the online arena works
   without a server.
 - **Dynamic pages**: `server/server.js` (Node, no dependencies) renders the live arena
   leaderboard, program pages and game replays, and offers a JSON API. It listens on
@@ -69,6 +69,32 @@ screens play the identical battle, mutation for mutation. Rooms keep a running s
 live in memory and expire after two idle hours.
 
 (Two players on one screen still works offline via **Two players** on the home page.)
+
+## The specimen: your program as a creature
+
+The editor grows your program into a creature in the **specimen chamber** (`creature.js`).
+Every card is one element of it, and the card's settings shape that element:
+
+| Card | Element | What its settings change |
+|---|---|---|
+| LOAD | sensor eye | the fact it reads picks the iris (a heartbeat for MY_LIFE, a crosshair for FOE_LIFE, a scanning slit for FOE_LAST, …); register A makes a round eye, B a narrow one |
+| SET | core segment | the number lights up in binary on the plate; bigger numbers make a wider plate |
+| ADD / SUB | core segment | ADD grows a spike per point, SUB cuts a vent per point (up to 12, the editor's largest value); adding or subtracting a register runs an energy conduit instead |
+| SWAP | core segment | a spinning gyro ring |
+| IF | feeler | `<` bends it left, `>` right, `==` and `!=` stand straight with a double or forked tip; the jump target sets its reach |
+| JUMP | tail segment | a jump back curls the tail, a jump ahead straightens it |
+| OUT | limb | the move picks the weapon (claw, shield, sickle, mirror, crystal, pod, needle, flag); the power sets its reach and size, and a register power makes it pulse |
+| REPAIR | drone | hovers by the element on the line it repairs (below the drone, if it repairs another REPAIR), linked by a beam; with nothing to repair it parks beside the head |
+
+Each new card is printed into the chamber as a hologram. **Create creature** brings the
+assembled specimen to life, with a name from the shape of the code and a class from its
+strongest move. Changing a card turns just that element back into a hologram until you
+re-create; the game remembers what you created (also across page reloads), so returning to an
+unchanged program finds its creature still alive. Hovering a program line lights up its
+element (and the nerve to wherever an IF or JUMP leads). In battle both creatures stand above
+their code: each element lights up as its line runs, mutated elements keep an isotope rim,
+worn ones fade and badly worn ones flicker, and crumbled cards fall off the body. The creature
+is cosmetic; it never changes the rules.
 
 ## AI Lab: bots that taught themselves
 
@@ -140,6 +166,7 @@ wins plus half the draws, out of all games played. Each browser can keep up to 3
 | `art.js` | SVG icons, painted portraits, move plates, hero image |
 | `engine.js` | rules, interpreter, combat, decay; also used by the server |
 | `ui.js` | screens: home, opponents, editor, battle, rulebook |
+| `creature.js` | the specimen: draws your program as a creature, in the editor and in battle |
 | `arena-client.js` | in-game Arena screen |
 | `online-client.js` | in-game Online 1v1 rooms |
 | `ai-lab.js`, `champions.js` | AI Lab screen; the evolved champions (generated) |

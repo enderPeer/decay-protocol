@@ -21,6 +21,7 @@ const STATIC = {
   '/art.js':          ['art.js', 'text/javascript; charset=utf-8'],
   '/engine.js':       ['engine.js', 'text/javascript; charset=utf-8'],
   '/ui.js':           ['ui.js', 'text/javascript; charset=utf-8'],
+  '/creature.js':     ['creature.js', 'text/javascript; charset=utf-8'],
   '/arena-client.js': ['arena-client.js', 'text/javascript; charset=utf-8'],
   '/online-client.js':['online-client.js', 'text/javascript; charset=utf-8'],
   '/ai-lab.js':       ['ai-lab.js', 'text/javascript; charset=utf-8'],

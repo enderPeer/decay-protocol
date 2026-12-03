@@ -198,6 +198,9 @@ function renderHandoff(){
    ============================================================ */
 
 /* ---------- program editor ---------- */
+/* The creature (creature.js) is optional: an arena server started before that file existed
+   does not serve it, and the game must still work without it. */
+const hasCreature = () => typeof creatureSVG === 'function';
 function fieldHTML(ci, fi, type, v){
   const o = (val, label) => `<option value="${esc(val)}" ${String(val) === String(v) ? 'selected' : ''}>${esc(label)}</option>`;
   const d = `data-ci="${ci}" data-fi="${fi}" data-t="${type}"`;
@@ -248,7 +251,7 @@ function renderBuild(){
     ${Object.entries(OPS).filter(([, o]) => o.cat === cat).map(([k, o]) => `<button class="lib-item" style="--c:${CATS[cat].color}" data-a="add" data-op="${k}" ${full ? 'disabled' : ''} title="Add ${o.label} to your program">
       ${opBadge(k)}<span class="t"><b>${o.label}</b><small>${o.desc}</small></span><span class="hl" title="Half-life">${icon('hourglass')}${o.hl}</span></button>`).join('')}</div>`).join('');
   const rows = cards.length ? cards.map((c, ci) => `
-    <div class="pline ${bad.has(ci) ? 'bad' : ''} ${c.id === G.justAdded ? 'fresh' : ''}" style="--c:${opColor(c.op)}">
+    <div class="pline ${bad.has(ci) ? 'bad' : ''} ${c.id === G.justAdded ? 'fresh' : ''}" data-l="${ci}" style="--c:${opColor(c.op)}">
       <span class="ln">${pad(ci + 1)}</span>${opBadge(c.op)}
       <span class="opname" style="color:${opColor(c.op)}">${OPS[c.op].label}</span>
       <span class="fields">${lineFields(c, ci)}</span>
@@ -281,6 +284,7 @@ function renderBuild(){
         <div class="card" style="padding:14px"><div class="eyebrow" style="margin-bottom:10px">${icon('code')} ${pvp ? esc(G.names[i]) + '’s' : 'Your'} program · ${cards.length}/${MAX_CARDS} cards</div><div class="prog">${rows}</div></div>
       </section>
       <aside>
+        ${hasCreature() ? specimenPanel() : ''}
         <div class="card">
           <h3>${icon('cpu')} Program stats</h3>
           <div class="statrow"><span class="muted">Cards</span><b>${cards.length} / ${MAX_CARDS}</b></div>
@@ -335,6 +339,7 @@ function fighter(i){
       <span class="chip" title="Mutations so far">${icon('spark')} <b>${p.st.mut}</b></span>
       <span class="chip" title="Cards crumbled">${icon('crack')} <b>${p.st.crumble}</b></span>
     </div>
+    ${hasCreature() ? fighterCreature(i) : ''}
     <div class="eyebrow" style="margin-top:6px">${icon('code')} Program</div>
     <div class="code" id="code-${i}">${code}</div>
   </section>`;
@@ -447,6 +452,7 @@ async function playRound(){
     for(const i of [0, 1]){
       if(k >= r[i].trace.length) continue;
       document.querySelectorAll(`#code-${i} .cl.active`).forEach(e => e.classList.remove('active'));
+      if(hasCreature()) creatureStep(i, r[i].trace[k]);
       const el = document.getElementById(`cl-${i}-${r[i].trace[k]}`);
       if(el) el.classList.add('active', 'ran');
       setLife(i, start[i] - thinkCost(k + 1));
