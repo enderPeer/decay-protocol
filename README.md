@@ -27,8 +27,8 @@ Nothing you build lasts forever.
 live leaderboard at `/arena`). It shows a friendly "server offline" page while the host PC is off.
 
 - **Static page**: GitHub Pages serves the game (`index.html`, `styles.css`, `art.js`,
-  `engine.js`, `ui.js`, `creature.js`, `arena-client.js`). Everything except the online arena works
-  without a server.
+  `engine.js`, `ui.js`, `creature.js`, `arena-client.js`, and the Zone's `zone*.js` and `zone.css`).
+  Everything except the online arena works without a server.
 - **Dynamic pages**: `server/server.js` (Node, no dependencies) renders the live arena
   leaderboard, program pages and game replays, and offers a JSON API. It listens on
   `127.0.0.1` only; the Cloudflare tunnel is the only way in from the internet.
@@ -135,6 +135,46 @@ but its surfaces and weapons are paintings in the style pack's look:
 
 Holograms keep the drawn outlines, so you can always tell an element that is not alive yet.
 
+## The Zone: an open-world arena fighter
+
+**The Zone** (top bar, or `index.html#zone`) turns your program into a fighter in a 3D open world,
+played with mouse and keyboard. It draws with WebGPU, so it needs a current Chrome or Edge (113 or
+later) with hardware acceleration on; everything else in the game works without it.
+
+**Your program, compiled.** Entering the Zone compiles the program in your editor. The creature from
+the specimen chamber grows into 3D, and every card becomes a part of it with a job:
+
+| Card | Element | In the Zone |
+|---|---|---|
+| OUT move ×power | a limb with the move's weapon | an ability on a key; several limbs of one move form a combo chain |
+| LOAD | a sensor eye | +6 m sensor range and a perk by the fact it reads (FOE_LAST: see which move an enemy has primed) |
+| SET, ADD, SUB, SWAP | a core plate | +4 max life; ADD spikes hurt strikers, SUB vents add speed, SWAP's gyro stops knockback |
+| IF | a feeler | a 6% chance to sidestep a hit (up to 30%) |
+| JUMP | a tail segment | an extra air jump |
+| REPAIR | a drone | repairs its line whenever that line runs, and heals 1 life per cycle |
+
+**The kernel.** While you fight, the card game's own interpreter runs your program every 2 seconds,
+with the live fight as its facts. It primes a move: use that limb and the hit is in SYNC (×1.5).
+Thinking still costs life after the first 5 lines, and cards still decay: they mutate and crumble
+mid-fight, and your body and abilities change with them. Tab hands the fight to your program
+(autopilot). Enemies are programs too, the house bots and the evolved champions: their bodies grow
+from their code, and their AI is that code running in the same kernel.
+
+**The world.** A 1.6 km zone of six biomes around the Lab, where the compiler terminal opens the editor
+and the repair bay restores your program. Wild specimens roam the biomes and attack once they notice
+you. Six arenas each hold a champion, from Burn Bot (tier 1) to Halflife (tier 5); press G inside the
+ring to challenge it. The browser remembers which arenas you have conquered.
+
+| Keys | |
+|---|---|
+| W A S D, Shift, Space | move, sprint, jump |
+| mouse, wheel | look (click the game to capture the mouse), zoom |
+| left click, right click (hold) | Strike, Guard |
+| Q, E, F (hold), C, R, X | Feint, Counter, Focus, Heal, Drain, Yield |
+| T or middle click | lock on to an enemy |
+| Tab | autopilot: your program fights by itself |
+| G, M, K, Esc | use a terminal, bay or arena; map; kernel panel; pause |
+
 ## AI Lab: bots that taught themselves
 
 `ai/evolve.js` evolves programs by self-play with the game's own engine (Node worker
@@ -230,6 +270,11 @@ wins plus half the draws, out of all games played. Each browser can keep up to 3
 | `online-client.js` | in-game Online 1v1 rooms |
 | `ai-lab.js`, `champions.js` | AI Lab screen; the evolved champions (generated) |
 | `fx.js` | sound, the moving battle backdrop and the sparks, embers and dust of play |
+| `zone.js` | the Zone: game loop, input, camera, spawns, arenas and stations, wiring into the screens |
+| `zone-gpu.js`, `zone-math.js` | the Zone's WebGPU renderer (shadows, bloom, instanced meshes) and its shared math |
+| `zone-world.js`, `zone-body.js` | the procedural open world; your program grown into a 3D creature |
+| `zone-combat.js` | the live kernel, the eight moves in real time, physics and the AI of specimens and champions |
+| `zone-hud.js`, `zone.css`, `zone-sfx.js` | the Zone's HUD and screens, and its synthesized sound |
 | `ai/` | self-play evolution, analysis, final tournament, balance study results |
 | `cluster/` | GPU-cluster scripts: art toolchain, image generation, Blender, training |
 | `assets/` | portraits, move plates and the hero image (WebP) |
