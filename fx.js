@@ -8,9 +8,11 @@
 const FX = (() => {
   const KEY = 'decay-protocol-sound';
   const SOUNDS = ['click', 'tick', 'round', 'strike', 'guard', 'feint', 'counter', 'focus', 'heal', 'drain',
-                  'yield', 'stall', 'mutate', 'decay', 'crumble', 'repair', 'victory', 'defeat', 'ambient'];
-  const VOL = {tick:.22, click:.4, round:.45, decay:.5, mutate:.55, repair:.6, crumble:.7, ambient:.55, victory:.8, defeat:.8};
-  const GAP = {tick:28, click:60};          // ms between two plays of the same sound
+                  'yield', 'stall', 'mutate', 'decay', 'crumble', 'repair', 'victory', 'defeat', 'ambient',
+                  'print', 'create', 'hatch', 'detach', 'servo'];             // the last five belong to the creature
+  const VOL = {tick:.22, click:.4, round:.45, decay:.5, mutate:.55, repair:.6, crumble:.7, ambient:.55, victory:.8, defeat:.8,
+               print:.35, create:.75, hatch:.6, detach:.55, servo:.4};
+  const GAP = {tick:28, click:60, print:140};          // ms between two plays of the same sound
   const MOVE_SOUND = ['stall', 'strike', 'guard', 'feint', 'counter', 'focus', 'heal', 'drain', 'yield'];
   let on = true;
   try{ on = localStorage.getItem(KEY) !== 'off'; }catch(e){}
@@ -143,9 +145,11 @@ const FX = (() => {
 
   /* ---------- the battle backdrop: an animated lab wall behind the fight ---------- */
   let backdrop = null;
+  const sceneHooks = [];                   // other modules that need a look after each redraw (creature.js's chamber loop)
   function scene(screen){
     const want = screen === 'battle';
     ambient(want && on);
+    sceneHooks.forEach(f => { try{ f(screen); }catch(e){} });
     if(!backdrop) backdrop = document.getElementById('backdrop');
     if(!backdrop) return;
     backdrop.classList.toggle('on', want);
@@ -164,7 +168,7 @@ const FX = (() => {
   /* ---------- hooks the battle calls ---------- */
   const el = id => document.getElementById(id);
   return {
-    get on(){ return on; }, unlock, toggle, play, burst, scene,
+    get on(){ return on; }, unlock, toggle, play, burst, scene, onScene(f){ sceneHooks.push(f); },
     click(){ play('click', {rate:rand(.95, 1.05)}); },
     round(){ play('round'); },
     tick(i){ play('tick', {rate:i ? 1.12 : .92, key:'tick' + i}); },
@@ -188,7 +192,12 @@ const FX = (() => {
     /* decay after the round: one sound per kind, dust where cards crumble, light where REPAIR lands */
     decay(events){
       const kinds = new Set(events.map(e => e.type));
-      if(kinds.has('crumble')){ play('crumble'); document.querySelectorAll('.cl.f-crumble').forEach(c => burst(c, '#9e9a8d', 'dust', 16)); }
+      if(kinds.has('crumble')){
+        play('crumble');
+        document.querySelectorAll('.cl.f-crumble').forEach(c => burst(c, '#9e9a8d', 'dust', 16));
+        const parts = document.querySelectorAll('.cr .pt.f-crumble');       // the creature's element falls off too
+        if(parts.length){ play('detach', {delay:.25}); parts.forEach(p => burst(p, '#d18352', 'dust', 12)); }
+      }
       if(kinds.has('mut')) play('mutate', {delay:.05});
       else if(kinds.has('dec')) play('decay', {delay:.05});
       if(kinds.has('repair')){ play('repair', {delay:.12}); document.querySelectorAll('.cl.f-rep').forEach(c => burst(c, '#5b9ec2', 'ember', 8)); }

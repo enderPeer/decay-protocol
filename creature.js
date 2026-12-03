@@ -112,9 +112,39 @@ function crPupil(kind, r, ry){
   return '';
 }
 
+/* ---------- the paint: made on the GPU cluster in the style pack's look ----------
+   Seamless painted metals (Z-Image-Turbo, cluster/material-prompts.json + tileable.py), the pack's own move
+   objects cut out as weapons (cluster/cutout.py) and a glowing crack web for mutated plates. A card's category
+   picks its metal: data and action parts gunmetal, math copper, repair drones enamel, joints and bezels brass,
+   feelers and tail blued steel; the card's colour stays in the outline and the lamps. The patterns live in one
+   <svg> outside #app, so the redraw on every click never reloads a painting, and the images are decoded once. */
+const CR_METAL = {data:'gunmetal', math:'copper'};   // torso plates: data cards gunmetal, math cards copper (drones are enamel)
+/* Each weapon sits in the tool's frame (+x runs along the forearm) at [centre x, centre y, size, turn in degrees],
+   turned so its business end points away from the hand. The vector tool underneath stays as the hologram. */
+const CR_TOOL_ART = {strike:[15, 0, 34, 45], feint:[14, -1, 34, 40], guard:[11, 0, 28, 0], counter:[11, 0, 30, 90],
+                     focus:[12, 0, 26, 0], heal:[12, 0, 26, 90], drain:[14, 0, 32, -90], yield:[11, 0, 26, 0]};
+const CR_TILE = {gunmetal:64, copper:48, enamel:56};   // pattern size in creature units
+const crKeep = [...Object.keys(CR_TILE), 'iso-cracks'].map(m => `creature/${m}.webp`).concat(Object.keys(CR_TOOL_ART).map(k => `creature/tool-${k}.webp`))
+  .map(p => { const im = new Image(); im.src = asset(p); if(im.decode) im.decode().catch(() => {}); return im; });
+document.body.insertAdjacentHTML('beforeend', `<svg class="cr-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+  ${Object.entries(CR_TILE).map(([m, s]) => `<pattern id="crd-${m}" patternUnits="userSpaceOnUse" width="${s}" height="${s}"><image href="${asset(`creature/${m}.webp`)}" width="${s}" height="${s}"/></pattern>`).join('')}
+  <pattern id="crd-iso" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="${asset('creature/iso-cracks.webp')}" width="1" height="1" preserveAspectRatio="none"/></pattern>
+  <linearGradient id="crd-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eae5d7" stop-opacity=".22"/><stop offset=".22" stop-color="#eae5d7" stop-opacity=".04"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient>
+  <linearGradient id="crd-brass-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8924f"/><stop offset=".5" stop-color="#8a6a36"/><stop offset="1" stop-color="#4e3a1c"/></linearGradient>
+</defs></svg>`);
+/* Textures go on the big surfaces only (plates, skull, drone hulls). WebKit repaints image patterns on every
+   animation frame, so small parts such as joints, bezels and the neck use a plain brass gradient instead. */
+const crSound = (name, o) => { if(typeof FX !== 'undefined' && FX.play) FX.play(name, o); };
+
 /* The weapon at the end of a limb, by the move its OUT commits. Local frame: +x runs along the forearm. */
 function crTool(key, pw, reg){
-  const PL = 'fill="url(#crd-plate)"', GL = 'filter="url(#crd-glow)"';
+  const vec = crToolVector(key, pw, reg), art = CR_TOOL_ART[key];
+  if(!art) return vec;
+  const [cx, cy, s, rot] = art;
+  return `<g class="tv">${vec}</g><image class="ti" href="${asset(`creature/tool-${key}.webp`)}" x="${cx - s / 2}" y="${cy - s / 2}" width="${s}" height="${s}" transform="rotate(${rot} ${cx} ${cy})"/>`;
+}
+function crToolVector(key, pw, reg){
+  const PL = 'fill="url(#crd-brass-g)"', GL = 'filter="url(#crd-glow)"';
   switch(key){
     case 'strike': {                       // a claw: one talon, plus one more for every 4 power
       const n = reg ? 2 : 1 + Math.floor(pw / 4);
@@ -146,7 +176,8 @@ const crDefs = () => `<svg class="cr-defs" width="0" height="0" aria-hidden="tru
    frame         classes for the parts no card owns         mirror face left (the right-hand fighter)
    print         id of a card the chamber just printed      label  accessible name */
 function creatureSVG(cards, o = {}){
-  const W = 300, H = 300, N = crN, PL = 'fill="url(#crd-plate)"', GL = 'filter="url(#crd-glow)"';
+  const W = 300, H = 300, N = crN, GL = 'filter="url(#crd-glow)"';
+  const MT = m => `fill="url(#crd-${m})"`, PL = MT('gunmetal'), PB = 'fill="url(#crd-brass-g)"', SH = 'fill="url(#crd-shade)"';
   const L = {tail:[], limb:[], body:[], feeler:[], head:[], eye:[], drone:[], link:[]}, anchor = [], links = [];
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   const ext = (x, y, r = 0) => { x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); y0 = Math.min(y0, y - r); y1 = Math.max(y1, y + r); };
@@ -166,7 +197,9 @@ function creatureSVG(cards, o = {}){
   for(let k = n - 1; k >= 0; k--){                       // bottom first, so each plate overlaps the one below
     const p = segs[k], w = segW[k], y = k * sh, cy = y + sh / 2, rx = Math.min(sh / 2 + 1, 11);
     ext(-w / 2, y - 1); ext(w / 2, y + sh + 1);
-    const plate = `<rect class="b" x="${N(-w / 2)}" y="${N(y - 1)}" width="${N(w)}" height="${N(sh + 2)}" rx="${N(rx)}" ${PL}/><path class="hi" d="M${N(-w / 2 + rx)} ${N(y + 1.2)}H${N(w / 2 - rx)}"/>`;
+    const box = `x="${N(-w / 2)}" y="${N(y - 1)}" width="${N(w)}" height="${N(sh + 2)}" rx="${N(rx)}"`;
+    const plate = `<rect class="b" ${box} ${MT(p ? CR_METAL[OPS[p.c.op].cat] : 'gunmetal')}/><rect class="sh" ${box} ${SH}/><rect class="iso" ${box} fill="url(#crd-iso)"/>`
+      + `<path class="hi" d="M${N(-w / 2 + rx)} ${N(y + 1.2)}H${N(w / 2 - rx)}"/>`;
     if(!p){ L.body.push(`<g class="${frame}" style="--cc:#8c9184">${plate}<circle class="g" cy="${N(cy)}" r="${N(Math.min(6, sh * .2))}" ${GL}/></g>`); continue; }
     const c = p.c, f = c.f, node = `<circle class="g" cx="${N((f[0] === 'B' ? 1 : -1) * (w / 2 - 5))}" cy="${N(cy)}" r="${N(Math.min(2.6, sh * .15))}" ${GL}/>`;
     let back = '', det = '';
@@ -213,14 +246,14 @@ function creatureSVG(cards, o = {}){
   const dome = t => [HW / 2 * (2 * t - 1) * (1 + 2 * t * (1 - t)), hcy - 3 * t * (1 - t) * (HH / 2 + 5)];
   const [hsx, hsy] = dome(.3), [, hmy] = dome(.5), shine = `M${N(hsx)} ${N(hsy + 2.6)}Q0 ${N(2 * hmy - hsy + 2.6)} ${N(-hsx)} ${N(hsy + 2.6)}`;
   const grille = fy + fh + 8 < bot + 3 ? `<path class="k" d="M-4 ${N(fy + fh + 3)}v4.5M0 ${N(fy + fh + 3)}v4.5M4 ${N(fy + fh + 3)}v4.5"/>` : '';
-  L.head.push(`<g class="${frame}" style="--cc:${E ? '#e5a336' : '#8c9184'}"><rect class="b" x="-9" y="${N(bot - 4)}" width="18" height="${N(7 - bot)}" rx="3" ${PL}/><path class="b" d="${skull}" ${PL}/><path class="hi" d="${shine}"/><rect class="d" x="${N(-fw / 2)}" y="${N(fy)}" width="${N(fw)}" height="${N(fh)}" rx="5"/>${E ? '' : `<path class="blind" d="M${N(-fw / 2 + 7)} ${N(fy + fh / 2)}H${N(fw / 2 - 7)}"/>`}${grille}</g>`);
+  L.head.push(`<g class="${frame}" style="--cc:${E ? '#e5a336' : '#8c9184'}"><rect class="b" x="-9" y="${N(bot - 4)}" width="18" height="${N(7 - bot)}" rx="3" ${PB}/><path class="b" d="${skull}" ${PL}/><path class="sh" d="${skull}" ${SH}/><path class="hi" d="${shine}"/><rect class="d" x="${N(-fw / 2)}" y="${N(fy)}" width="${N(fw)}" height="${N(fh)}" rx="5"/>${E ? '' : `<path class="blind" d="M${N(-fw / 2 + 7)} ${N(fy + fh / 2)}H${N(fw / 2 - 7)}"/>`}${grille}</g>`);
   ext(-HW / 2, top - 5); ext(HW / 2, bot + 5);
   eyes.forEach((p, k) => {
     const row = Math.floor(k / perRow), cnt = Math.min(perRow, E - row * perRow), j = k - row * perRow;
     const sx = Math.min(er * 2.55, fw / cnt), x = (j - (cnt - 1) / 2) * sx;
     const y = fy + fh / 2 + (row - (rows - 1) / 2) * er * 2.35 - Math.pow(x / (HW / 2), 2) * 3;
     const [col, kind] = CR_EYE[p.c.f[1]] || ['#e5a336', 'beat'], ry = p.c.f[0] === 'B' ? er * .62 : er;
-    L.eye.push(`${open(p, col)}<g transform="translate(${N(x)} ${N(y)})"><ellipse class="d" rx="${N(er + 1.6)}" ry="${N(ry + 1.6)}"/><g class="lid"><ellipse class="g" rx="${N(er)}" ry="${N(ry)}" ${GL}/>${crPupil(kind, er, ry)}</g></g></g>`);
+    L.eye.push(`${open(p, col)}<g transform="translate(${N(x)} ${N(y)})"><ellipse class="bz" rx="${N(er + 2.8)}" ry="${N(ry + 2.8)}" ${PB}/><ellipse class="d" rx="${N(er + 1.6)}" ry="${N(ry + 1.6)}"/><g class="lid"><ellipse class="g" rx="${N(er)}" ry="${N(ry)}" ${GL}/>${crPupil(kind, er, ry)}</g></g></g>`);
     anchor[p.ci] = [x, y];
   });
 
@@ -252,7 +285,7 @@ function creatureSVG(cards, o = {}){
     const end = j < tails.length - 1 ? '' : loop ? `<circle class="s" cx="${N(bx + sa * 5)}" cy="${N(by + ca * 5)}" r="4.2"/>`
       : `<path class="w" d="M${N(bx + ca * r)} ${N(by - sa * r)}L${N(bx + sa * (r + 9))} ${N(by + ca * (r + 9))}L${N(bx - ca * r)} ${N(by + sa * r)}Z"/>`;
     const seg = `M${N(ax)} ${N(ay)}L${N(bx)} ${N(by)}`;
-    L.tail.push(`${open(p, '#5b9ec2')}<path class="rl" d="${seg}" stroke-width="${N(2 * r + 2.4)}"/><path class="bl" d="${seg}" stroke-width="${N(2 * r)}"/><circle class="b" cx="${N(bx)}" cy="${N(by)}" r="${N(r * .75)}" ${PL}/>${end}</g>`);
+    L.tail.push(`${open(p, '#5b9ec2')}<path class="rl" d="${seg}" stroke-width="${N(2 * r + 2.4)}"/><path class="bl" d="${seg}" stroke-width="${N(2 * r)}"/><circle class="b" cx="${N(bx)}" cy="${N(by)}" r="${N(r * .75)}" ${PB}/>${end}</g>`);
     anchor[p.ci] = [bx, by]; ext(bx, by, r + 12);
     links.push([p.ci, anchor[p.ci], tgt - 1]);
     ax = bx; ay = by;
@@ -272,7 +305,7 @@ function creatureSVG(cards, o = {}){
       const bone = (cls, w) => `<path class="${cls}" d="M0 0L${N(ex)} ${N(ey)}" stroke-width="${N(w(t))}"/><path class="${cls}" d="M${N(ex)} ${N(ey)}L${N(hx)} ${N(hy)}" stroke-width="${N(w(t * .82))}"/>`;
       const arm = `<g transform="translate(${N(sx)} ${N(sy)})"><g class="sway">${bone('rl', v => v + 2.4)}${bone('bl', v => v)}`
         + (reg ? `<path class="flow" d="M0 0L${N(ex)} ${N(ey)}L${N(hx)} ${N(hy)}"/>` : '')
-        + `<circle class="b" r="${N(t * .7)}" ${PL}/><circle class="b" cx="${N(ex)}" cy="${N(ey)}" r="${N(t * .52)}" ${PL}/>`
+        + `<circle class="b" r="${N(t * .7)}" ${PB}/><circle class="b" cx="${N(ex)}" cy="${N(ey)}" r="${N(t * .52)}" ${PB}/>`
         + `<g transform="translate(${N(hx)} ${N(hy)}) rotate(${N(phi2 * 180 / Math.PI)}) scale(${Math.round(sc * 100) / 100})">${crTool(mv.key, pw, reg)}</g></g></g>`;
       L.limb.push(`${open(p, mv.color)}${s < 0 ? `<g transform="scale(-1 1)">${arm}</g>` : arm}</g>`);
       anchor[p.ci] = [s * (sx + hx), sy + hy];
@@ -296,7 +329,7 @@ function creatureSVG(cards, o = {}){
     let [x, y] = !a ? [-HW / 2 - 30, top + 6] : onDrone ? [a[0], a[1] + 18] : [sg * (Math.max(Math.abs(a[0]), outer(a[1])) + 22), a[1]];
     [x, y] = settle(x, y, sg);
     spots.push([x, y]);
-    L.drone.push(`${open(p, '#cc6677')}${a ? `<path class="beam" d="M${N(x)} ${N(y)}L${N(a[0])} ${N(a[1])}"/>` : ''}<g transform="translate(${N(x)} ${N(y)})"><g class="bob"><path class="s rotor" d="M-7 -9H7"/><path class="k" d="M0 -9V-5"/><path class="b" d="M0 -6.5L5.6 -3.2V3.2L0 6.5L-5.6 3.2V-3.2Z" ${PL}/><circle class="g" r="2.3" ${GL}/></g></g></g>`);
+    L.drone.push(`${open(p, '#cc6677')}${a ? `<path class="beam" d="M${N(x)} ${N(y)}L${N(a[0])} ${N(a[1])}"/>` : ''}<g transform="translate(${N(x)} ${N(y)})"><g class="bob"><path class="s rotor" d="M-7 -9H7"/><path class="k" d="M0 -9V-5"/><path class="b" d="M0 -6.5L5.6 -3.2V3.2L0 6.5L-5.6 3.2V-3.2Z" ${MT('enamel')}/><circle class="g" r="2.3" ${GL}/></g></g></g>`);
     anchor[p.ci] = [x, y]; ext(x, y, 11);
   };
   let waiting = of('drone');
@@ -343,6 +376,7 @@ function specimenPanel(){
   const b = CR.birth && CR.birth.idx === i && now - CR.birth.at < 3000 ? CR.birth : null;
   const fresh = CR.fresh || G.justAdded;
   CR.fresh = null; CR.hl = null;
+  if(fresh && !b && cards.some(c => c.id === fresh)) crSound('print', {rate:.95 + (fresh % 7) * .015});
   const nm = crName(cards), count = k => cards.filter(c => CR_KIND[c.op] === k).length;
   const svg = cards.length ? creatureSVG(cards, {hover:true, emitter:true, live:alive > 0, print:b ? null : fresh,
       label:`${state === 'alive' ? nm.name : 'Unfinished specimen'}: ${cards.length} element${cards.length === 1 ? '' : 's'}`,
@@ -379,6 +413,7 @@ function fighterCreature(i){
     CR.hatchFor = G.players; CR.hatchAt = now;
     CR.hatchNames = G.players.map(p => crName(p.cards).name);
     G.builds.forEach((b, k) => { if(b && b.length) crRemember(k, b); });
+    crSound('hatch', {delay:.1}); crSound('servo', {delay:1.55, key:'servo-hatch'});   // steam as the tanks open, then the eyes
   }
   const p = G.players[i], age = now - CR.hatchAt, hatching = age < 2600;
   const svg = p.cards.length ? creatureSVG(p.cards, {ids:'cp-' + i, mirror:i === 1, live:true, frame:hatching ? 'newborn' : '',
@@ -405,12 +440,33 @@ Object.assign(ACT, {
     const ids = new Set(cards.filter((c, k) => !mask[k]).map(c => c.id));
     crRemember(i, cards);
     CR.birth = {idx:i, at:performance.now(), ids, full:ids.size === cards.length};
+    crSound('create'); crSound('servo', {delay:1.5});    // the surge, then the eyes open (crOpen at 1.5 s)
   },
   'creature-replay': () => {
     const i = G.buildIdx;
     CR.birth = {idx:i, at:performance.now(), ids:new Set(G.builds[i].map(c => c.id)), full:true};
+    crSound('create'); crSound('servo', {delay:1.5});
   },
 });
+/* The editor chamber's moving backdrop (cluster/gen-loop.py): one video element, moved into each rebuilt
+   chamber, because a fresh element on every click would restart the loop. Reduced motion and Save-Data keep
+   the painted still that styles.css puts behind every chamber. */
+const crStill = () => !!((window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || (navigator.connection && navigator.connection.saveData));
+const crLoop = (() => {
+  const v = document.createElement('video');
+  v.className = 'ch-loop'; v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'none';
+  v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
+  v.innerHTML = `<source src="${asset('bg/chamber-anim.webm')}" type="video/webm"><source src="${asset('bg/chamber-anim.mp4')}" type="video/mp4">`;
+  return v;
+})();
+function crKeepLoop(){                                  // checked on every redraw, so changing the setting mid-session counts
+  const ch = document.querySelector('.chamber');
+  if(!ch || crStill()){ crLoop.pause(); if(crLoop.parentNode) crLoop.remove(); return; }
+  if(crLoop.parentNode !== ch) ch.prepend(crLoop);
+  if(crLoop.preload !== 'auto') crLoop.preload = 'auto';
+  if(crLoop.paused){ const pr = crLoop.play(); if(pr && pr.catch) pr.catch(() => {}); }
+}
+if(typeof FX !== 'undefined' && FX.onScene) FX.onScene(crKeepLoop);
 // A changed setting reprints that element (this runs before ui.js redraws the editor).
 document.addEventListener('change', e => {
   const t = e.target;

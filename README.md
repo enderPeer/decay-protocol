@@ -120,6 +120,27 @@ their code: each element lights up as its line runs, mutated elements keep an is
 worn ones fade and badly worn ones flicker, and crumbled cards fall off the body. The creature
 is cosmetic; it never changes the rules.
 
+**Painted on the GPU cluster.** The creature is drawn by code, so it works for any program,
+but its surfaces and weapons are paintings in the style pack's look:
+
+- **Metals by card category:** data and action parts are gunmetal, math copper and repair drones
+  cream enamel, painted by Z-Image-Turbo (`cluster/material-prompts.json`,
+  `cluster/creature-prompts.json`) and made to repeat without seams by `cluster/tileable.py`.
+  Joints and eye bezels are brass, feelers and tail blued steel. Those small parts get flat
+  metal colours instead of textures, because Safari redraws textures on every animation frame.
+  The card's colour stays in the outline and the lamps.
+- **Weapons:** each limb holds the same painted object as its move plate, cut out of the pack's
+  art with rembg (`cluster/cutout.py`).
+- **Mutations** show as a glowing crack web on the plate.
+- **The chamber** is a painted containment tank. In the editor it moves: Wan2.2 animated it
+  into a seamless loop (`cluster/chamber-loop.json`), and the same video element survives every
+  redraw, so clicking never restarts it.
+- **Sounds** (`cluster/creature-sfx.json`, MOSS-SoundEffect): a printer buzz for each new card,
+  an electrical surge on Create creature, steam as the tanks open in battle, a servo as the
+  eyes open, and a clatter when a crumbled part falls off.
+
+Holograms keep the drawn outlines, so you can always tell an element that is not alive yet.
+
 ## AI Lab: bots that taught themselves
 
 `ai/evolve.js` evolves programs by self-play with the game's own engine (Node worker

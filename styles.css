@@ -680,13 +680,24 @@ details.ref summary{cursor:pointer;font-weight:600;padding:4px 0;color:var(--ink
   overflow:hidden;
   border:1px solid var(--line-strong);
   border-radius:var(--radius);
-  background:
+  background:                              /* a painted containment tank (cluster/creature-prompts.json), dimmed */
     radial-gradient(55% 20% at 50% 90%, rgba(184,224,56,.09), transparent 72%),
-    radial-gradient(70% 55% at 50% 42%, rgba(91,158,194,.07), transparent 72%),
-    repeating-linear-gradient(0deg, rgba(234,229,215,.035) 0 1px, transparent 1px 22px),
-    repeating-linear-gradient(90deg, rgba(234,229,215,.035) 0 1px, transparent 1px 22px),
+    radial-gradient(70% 60% at 50% 45%, rgba(8,10,8,.32), rgba(8,10,8,.8) 100%),
+    url(assets/creature/chamber.webp) center/cover no-repeat,
     var(--bg-recess);
   box-shadow:inset 0 0 36px rgba(0,0,0,.65);
+}
+/* the moving tank behind the editor's creature: one video that creature.js keeps across redraws */
+.chamber .ch-loop{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  pointer-events:none;
+  filter:brightness(.55) saturate(.85);
+  -webkit-mask-image:radial-gradient(70% 65% at 50% 45%, #000 40%, transparent 100%);
+  mask-image:radial-gradient(70% 65% at 50% 45%, #000 40%, transparent 100%);
 }
 .chamber{aspect-ratio:1/1;max-width:420px;margin:0 auto}
 .cr-mini{height:196px;margin:0 0 12px}
@@ -889,12 +900,29 @@ details.ref summary{cursor:pointer;font-weight:600;padding:4px 0;color:var(--ink
 .cr .pt.f-crumble{animation:crCrumble 1.3s ease-in forwards}
 @keyframes crFlick{0%,44%,56%,100%{opacity:1}50%{opacity:.3}80%{opacity:.65}}
 @keyframes crGlitch{0%{transform:translate(1.6px,-1px)}50%{transform:translate(-1.6px,1px)}100%{transform:none}}
-@keyframes crStMut{0%,45%{stroke:var(--isotope);stroke-width:2.6}}
-@keyframes crStDec{0%,45%{stroke:var(--amber);stroke-width:2.6}}
-@keyframes crStRep{0%,45%{stroke:var(--steel);stroke-width:2.6}}
+@keyframes crStMut{0%,45%{stroke:var(--isotope);stroke-width:2.6;stroke-opacity:1}}
+@keyframes crStDec{0%,45%{stroke:var(--amber);stroke-width:2.6;stroke-opacity:1}}
+@keyframes crStRep{0%,45%{stroke:var(--steel);stroke-width:2.6;stroke-opacity:1}}
 @keyframes crCrumble{0%{opacity:1}100%{opacity:0;transform:translate(6px,28px) rotate(28deg) scale(.7)}}
+/* the paint (creature.js): painted metals by card category, the pack's move objects as weapons, shading,
+   and a glowing crack web on mutated plates. Holograms (.wire) keep the drawn outlines and nothing else.
+   The vector weapon stays under the painted one, invisible, so hovering it still finds its line and tooltip.
+   Thin parts get flat metal colours, not textures: WebKit repaints image patterns on every animation frame. */
+.cr .sh,.cr .iso,.cr .ti,.cr .bz{pointer-events:none}
+.cr .iso{display:none;mix-blend-mode:screen}
+.cr .pt.mut:not(.wire) .iso{display:inline;animation:crIso 2.6s ease-in-out calc(var(--t0,0s) + var(--o,0s)) infinite}
+@keyframes crIso{0%,100%{opacity:.9}50%{opacity:.45}}
+.cr .pt.wire .sh,.cr .pt.wire .ti,.cr .pt.wire .bz{display:none}
+.cr .pt:not(.wire) .tv > :not(.aura){opacity:0}
+.cr .pt:not(.wire) .b{stroke-opacity:.5;stroke-width:1}
+.cr .pt.mut:not(.wire) .b{stroke-opacity:1}
+.cr .frame:not(.wire) .b{stroke:#3d463a;stroke-opacity:1}
+.cr .pt:not(.wire) .rl{stroke-opacity:.55}
+.cr .pt-limb:not(.wire) .bl{stroke:#5d6155}
+.cr .pt-tail:not(.wire) .bl,.cr .pt-feeler:not(.wire) .fs{stroke:#4d5b6e}
 @media (prefers-reduced-motion:reduce){
   .cr *,.cr-body,.chamber *,.cr-mini *,.sp-go,.specimen *{animation:none!important}
+  .chamber .ch-loop{display:none}
 }
 
 /* ---------- hand-over ---------- */

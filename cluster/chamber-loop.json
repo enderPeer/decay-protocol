@@ -1,0 +1,7 @@
+{
+  "negative": "camera movement, camera shake, zoom, pan, rotation, dolly, morphing, warping, distortion, melting, creature, person, hands, text, letters, watermark, low quality, blurry",
+  "jobs": [
+    {"id": "chamber", "image": "art/raw/chamber-61.png", "seeds": [71], "frames": 121, "steps": 50,
+     "prompt": "A locked-off still shot of an empty glass specimen chamber in a dark laboratory. Tiny glowing particles and small bubbles drift slowly upward through the faint yellow-green light, the glow from the grated floor pulses softly and condensation shimmers on the curved glass. The camera does not move."}
+  ]
+}
