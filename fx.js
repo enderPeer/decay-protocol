@@ -148,7 +148,7 @@ const FX = (() => {
   const sceneHooks = [];                   // other modules that need a look after each redraw (creature.js's chamber loop)
   function scene(screen){
     const want = screen === 'battle';
-    ambient(want && on);
+    ambient(want && on && !(typeof G !== 'undefined' && G.over));   // end() faded it out: redraws of a finished game must not bring it back
     sceneHooks.forEach(f => { try{ f(screen); }catch(e){} });
     if(!backdrop) backdrop = document.getElementById('backdrop');
     if(!backdrop) return;
