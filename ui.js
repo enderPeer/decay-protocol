@@ -40,6 +40,7 @@ function topbar(){
     <span class="brand-unit">UNIT//74</span>
     <nav class="nav">${NAV.map(([a, ic, label]) => `
       <button class="btn ghost sm ${G.screen === a ? 'is-active' : ''}" data-a="${a}" title="${label}" ${G.screen === a ? 'aria-current="page"' : ''}>${icon(ic)} ${label}</button>`).join('')}
+      <button class="btn ghost sm sound-toggle ${FX.on ? '' : 'off'}" data-a="sound" title="${FX.on ? 'Sound is on' : 'Sound is off'}" aria-label="Sound" aria-pressed="${FX.on}">${icon(FX.on ? 'sound' : 'mute')}</button>
     </nav>
   </header>`;
 }
@@ -346,10 +347,10 @@ function fighter(i){
 }
 function moveCard(i){
   const P = G.players, c = G.clash;
-  if(!c) return `<div class="mv ${G.busy ? 'thinking' : ''}"><div class="owner">${esc(P[i].name)}</div>
+  if(!c) return `<div class="mv ${G.busy ? 'thinking' : ''}" id="mv-${i}"><div class="owner">${esc(P[i].name)}</div>
     ${moveArt('cpu', 'var(--line-strong)', 'lg')}<div class="nm faint">${G.busy ? 'Thinking…' : 'Ready'}</div><div class="pw">&nbsp;</div></div>`;
   const M = MOVES[c.o[i].move];
-  return `<div class="mv ${c.fresh ? 'pop' : ''}" style="--mc:${M.color}"><div class="owner">${esc(P[i].name)}</div>${moveArt(M.key, M.color, 'lg')}
+  return `<div class="mv ${c.fresh ? 'pop' : ''}" id="mv-${i}" style="--mc:${M.color}"><div class="owner">${esc(P[i].name)}</div>${moveArt(M.key, M.color, 'lg')}
     <div class="nm" style="color:${M.color}">${M.name}</div><div class="pw">power ${c.pw[i]}</div>
     ${c.dmg[i] ? `<span class="dmg minus">−${c.dmg[i]}</span>` : ''}${c.heal[i] ? `<span class="dmg plus">+${c.heal[i]}</span>` : ''}</div>`;
 }
@@ -423,6 +424,8 @@ function endGame(w, title, sub){
     : G.mode === 'online' ? (w === G.online.room.you ? 'Victory!' : 'Defeat') : `${P[w].name} wins!`;
   G.over = {winner:w, title, sub}; G.overHidden = false; G.auto = false;
   addLog(w < 0 ? 'death' : 'win', `<b>${esc(title)}</b> ${esc(sub)}`);
+  const mine = G.mode === 'ai' ? 0 : G.mode === 'online' ? G.online.room.you : -1;   // -1: nobody's side to take
+  FX.end(w < 0 ? 'draw' : mine < 0 || w === mine ? 'win' : 'lose');
 }
 function startBattle(){
   useRng(null);   // normal games use fresh randomness; online 1v1 seeds it right after this
@@ -445,6 +448,7 @@ async function playRound(){
   P.forEach(p => p.cards.forEach(c => c.flash = ''));
   const r = [exec(P[0], ctxFor(P[0], P[1], G.round)), exec(P[1], ctxFor(P[1], P[0], G.round))];
   G.clash = null; render();
+  FX.round();
 
   // 1. animate both programs thinking, line by line
   const start = [P[0].life, P[1].life], n = Math.max(r[0].trace.length, r[1].trace.length);
@@ -455,6 +459,7 @@ async function playRound(){
       if(hasCreature()) creatureStep(i, r[i].trace[k]);
       const el = document.getElementById(`cl-${i}-${r[i].trace[k]}`);
       if(el) el.classList.add('active', 'ran');
+      FX.tick(i);
       setLife(i, start[i] - thinkCost(k + 1));
     }
     await sleep(G.speed);
@@ -481,19 +486,21 @@ async function playRound(){
     yields.forEach(i => { P[i].life = Math.ceil(P[i].life / 2); addLog('yield', `<b>${esc(P[i].name)}</b> yielded and keeps ${P[i].life} life.`); });
     if(yields.length === 2) endGame(-1, 'Mutual surrender', 'Both programs yielded in the same round.');
     else endGame(1 - yields[0], null, `${P[yields[0]].name} yielded, keeping ${P[yields[0]].life} life.`);
-    G.busy = false; render(); return;
+    G.busy = false; render(); FX.clash(P, o, G.clash); return;
   }
   const res = resolve(P, o);
   G.clash = {o, ...res, fresh:true};
   res.notes.forEach(t => addLog('note', esc(t)));
   addLog('result', [0, 1].map(i => `<b>${esc(P[i].name)}</b> ${res.dmg[i] ? `<span style="color:var(--crimson)">−${res.dmg[i]}</span>` : '±0'}${res.heal[i] ? ` <span style="color:var(--phosphor)">+${res.heal[i]}</span>` : ''}`).join(' · '));
   render();
+  FX.clash(P, o, res);
   await sleep(G.speed > 0 ? 550 : 0);
 
   // 3. radioactive decay, then repairs
   const events = [...decayPlayer(P[0], G.round), ...decayPlayer(P[1], G.round), ...applyRepairs(P[0], r[0].repairs), ...applyRepairs(P[1], r[1].repairs)];
   events.forEach(e => addLog(e.type, e.html));
   render();
+  FX.decay(events);
   if(P.some(p => p.cards.some(c => c.dead))){
     await sleep(G.speed > 0 ? 950 : 0);
     P.forEach(p => p.cards = p.cards.filter(c => !c.dead));
@@ -522,6 +529,7 @@ async function autoRun(){
 const SCREENS = {home:renderHome, bots:renderBots, guide:renderGuide, handoff:renderHandoff, build:renderBuild, battle:renderBattle};
 function render(){
   $('#app').innerHTML = SCREENS[G.screen]();
+  FX.scene(G.screen);
   if(G.screen !== G.lastScreen){ window.scrollTo(0, 0); G.lastScreen = G.screen; }
   if(G.clash) G.clash.fresh = false;
   G.justAdded = null;
@@ -553,6 +561,7 @@ const ACT = {
   leave:       () => { G.auto = false; G.screen = G.bot === 'custom' && G.mode === 'ai' ? 'arena' : G.mode === 'ai' ? 'bots' : 'home'; },
   'view-board':() => { G.overHidden = true; },
   'show-over': () => { G.overHidden = false; },
+  sound:       () => { FX.toggle(); },
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]');

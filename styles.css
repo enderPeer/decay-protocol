@@ -1412,3 +1412,47 @@ table.tbl tr.chosen td:first-child{box-shadow:inset 3px 0 0 var(--phosphor)}
   .lab-charts,.online-grid,.seats{grid-template-columns:minmax(0,1fr)}
   .build-head h1.roomcode{font-size:34px}
 }
+
+/* ============================================================
+   Play effects: the animated lab wall behind battles, sparks and
+   dust on a canvas above the page, hit flashes and a little shake.
+   All of it stands down for prefers-reduced-motion.
+   ============================================================ */
+.backdrop{position:fixed;inset:0;z-index:-1;opacity:0;visibility:hidden;transition:opacity .8s,visibility 0s .8s;pointer-events:none;background:var(--bg) center/cover no-repeat;filter:saturate(.8) brightness(.72)}
+.backdrop.on{opacity:1;visibility:visible;transition:opacity .8s}
+.backdrop video{width:100%;height:100%;object-fit:cover}
+.backdrop::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:
+    radial-gradient(ellipse 130% 110% at 50% 40%, rgba(13,15,13,.42) 45%, rgba(13,15,13,.78) 100%),
+    linear-gradient(to right, rgba(234,229,215,.028) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(234,229,215,.028) 1px, transparent 1px);
+  background-size:100% 100%, 32px 32px, 32px 32px;
+}
+#fx-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:45}
+#app.shake{animation:shake .38s cubic-bezier(.36,.07,.19,.97)}
+@keyframes shake{
+  10%,90%{transform:translate(-1px,0)}
+  20%,80%{transform:translate(2px,1px)}
+  30%,50%,70%{transform:translate(-3px,-1px)}
+  40%,60%{transform:translate(3px,1px)}
+}
+.mv.hit .move-art{animation:hitflash .5s ease-out}
+@keyframes hitflash{
+  0%{filter:brightness(2.2) saturate(.4)}
+  25%{box-shadow:0 0 0 3px var(--bg-recess),0 0 30px rgba(224,90,71,.7)}
+}
+.lifebar.hurt{animation:hurt .6s ease-out}
+@keyframes hurt{20%{border-color:var(--crimson);box-shadow:0 0 14px rgba(224,90,71,.55)}}
+.lifebar.healed{animation:healed .7s ease-out}
+@keyframes healed{25%{border-color:var(--phosphor);box-shadow:0 0 14px rgba(103,201,122,.5)}}
+.sound-toggle{width:32px;padding:5px 0}
+.sound-toggle.off{color:var(--ink-faint)}
+.sound-toggle.off:hover{color:var(--ink)}
+@media (max-width:860px){.sound-toggle{width:auto;padding:7px}}
+@media (prefers-reduced-motion:reduce){
+  #app.shake,.mv.hit .move-art,.lifebar.hurt,.lifebar.healed{animation:none}
+  .backdrop video{display:none}
+}

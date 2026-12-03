@@ -25,6 +25,7 @@ const STATIC = {
   '/arena-client.js': ['arena-client.js', 'text/javascript; charset=utf-8'],
   '/online-client.js':['online-client.js', 'text/javascript; charset=utf-8'],
   '/ai-lab.js':       ['ai-lab.js', 'text/javascript; charset=utf-8'],
+  '/fx.js':           ['fx.js', 'text/javascript; charset=utf-8'],
   '/champions.js':    ['champions.js', 'text/javascript; charset=utf-8'],
   '/online.json':     ['online.json', 'application/json; charset=utf-8'],
 };
@@ -60,6 +61,27 @@ function sendStatic(res, [file, type], cache = 'no-cache'){
     send(res, 200, type, data, {'Cache-Control':cache, ...(type.startsWith('text/html') ? {'Content-Security-Policy':CSP} : {})});
   });
 }
+/* Video and audio, with byte ranges: Safari will not play a video from a server that cannot send parts of it. */
+function sendMedia(req, res, file, type){
+  const full = path.join(ROOT, file);
+  fs.stat(full, (err, st) => {
+    if(err || !st.isFile()) return send(res, 404, 'text/plain; charset=utf-8', 'Not found');
+    const head = {'Content-Type':type, 'Accept-Ranges':'bytes', 'Cache-Control':'public, max-age=86400', 'X-Content-Type-Options':'nosniff'};
+    const m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || ''));
+    let start = 0, end = st.size - 1, status = 200;
+    if(m && (m[1] || m[2])){
+      start = m[1] ? +m[1] : Math.max(0, st.size - +m[2]);
+      end = m[1] && m[2] ? Math.min(+m[2], st.size - 1) : st.size - 1;
+      if(start > end || start >= st.size){ res.writeHead(416, {'Content-Range':`bytes */${st.size}`}); return res.end(); }
+      status = 206; head['Content-Range'] = `bytes ${start}-${end}/${st.size}`;
+    }
+    head['Content-Length'] = end - start + 1;
+    res.writeHead(status, head);
+    if(req.method === 'HEAD') return res.end();
+    fs.createReadStream(full, {start, end}).on('error', () => res.destroy()).pipe(res);
+  });
+}
+const MEDIA = {webm:'video/webm', mp4:'video/mp4', mp3:'audio/mpeg'};
 function cors(res){
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
@@ -129,7 +151,8 @@ const server = http.createServer(async (req, res) => {
     if(req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'text/plain; charset=utf-8', 'Method not allowed');
     if(limited('page:' + ip, 240, 60000)) return send(res, 429, 'text/plain; charset=utf-8', 'Too many requests');
     if(STATIC[p]) return sendStatic(res, STATIC[p]);
-    if(/^\/assets\/(portraits|moves|bg)\/[a-z0-9-]+\.(webp|webm)$/.test(p)) return sendStatic(res, [p.slice(1), p.endsWith('.webm') ? 'video/webm' : 'image/webp'], 'public, max-age=86400');
+    if(/^\/assets\/(portraits|moves|bg)\/[a-z0-9-]+\.webp$/.test(p)) return sendStatic(res, [p.slice(1), 'image/webp'], 'public, max-age=86400');
+    if(/^\/assets\/(bg\/[a-z0-9-]+\.(webm|mp4)|sfx\/[a-z0-9-]+\.mp3)$/.test(p)) return sendMedia(req, res, p.slice(1), MEDIA[p.split('.').pop()]);
     if(/^\/assets\/fonts\/[a-z0-9-]+\.woff2$/.test(p)) return sendStatic(res, [p.slice(1), 'font/woff2'], 'public, max-age=2592000');
     if(p === '/arena' || p === '/arena/') return html(res, 200, pages.leaderboard(arena.standings()));
     let m;
