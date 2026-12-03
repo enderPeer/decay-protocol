@@ -2,8 +2,11 @@
 .SYNOPSIS
   Puts the DECAY//PROTOCOL arena online.
   1. starts the Node arena server on 127.0.0.1
-  2. opens a Cloudflare quick tunnel to it (random https://*.trycloudflare.com address)
-  3. publishes that address in online.json and pushes it, so the GitHub Pages copy of the game finds the server
+  2. connects it to Cloudflare:
+     - with the fixed tunnel from setup-tunnel.ps1 (server\data\tunnel-token.txt exists): the
+       workers.dev front door reaches the server through Workers VPC; nothing else changes;
+     - otherwise with a quick tunnel (random https://*.trycloudflare.com address), then points the
+       front door at it and publishes the address in online.json, so the GitHub Pages copy finds it
 .EXAMPLE
   ./start-online.ps1              # start everything and publish the address
   ./start-online.ps1 -NoPublish   # start server + tunnel only, don't push to GitHub
@@ -45,11 +48,54 @@ if (-not $health) {
 }
 Write-Host ("  server ok: {0} programs, {1} games played" -f $health.programs, $health.games) -ForegroundColor Green
 
-Write-Host 'Opening Cloudflare quick tunnel...' -ForegroundColor Cyan
 $state = [ordered]@{
   server = $server.Id; serverStarted = $server.StartTime.ToString('o')
   tunnel = $null; tunnelStarted = $null; port = $Port; url = $null
 }
+
+# The fixed tunnel (setup-tunnel.ps1). The token goes to cloudflared through its environment,
+# so it never shows up in a process list. Nothing is redeployed or published: the front door
+# already reaches this tunnel through its Workers VPC binding.
+$tokenFile = Join-Path $data 'tunnel-token.txt'
+$workerUrlFile = Join-Path $data 'worker-url.txt'
+if (Test-Path $tokenFile) {
+  Write-Host 'Connecting the fixed Cloudflare tunnel...' -ForegroundColor Cyan
+  $env:TUNNEL_TOKEN = (Get-Content $tokenFile -Raw).Trim()
+  $tunnel = Start-Hidden "`"$($cf.Source)`" tunnel --no-autoupdate --loglevel info run >> `"$tunnelLog`" 2>&1"
+  Remove-Item Env:TUNNEL_TOKEN
+  $state.tunnel = $tunnel.Id; $state.tunnelStarted = $tunnel.StartTime.ToString('o'); $state.url = 'fixed tunnel'
+  $state | ConvertTo-Json | Set-Content $pidFile -Encoding utf8
+  $connected = $false
+  for ($i = 0; $i -lt 60 -and -not $connected; $i++) {
+    Start-Sleep -Seconds 1
+    $log = Get-Content $tunnelLog -Raw -ErrorAction SilentlyContinue
+    if ($log -match 'Registered tunnel connection') { $connected = $true }
+    elseif ($tunnel.HasExited) { break }
+  }
+  if (-not $connected) {
+    Get-Content $tunnelLog -Tail 20 -ErrorAction SilentlyContinue
+    throw "The fixed tunnel did not connect. See $tunnelLog (it needs outbound UDP 7844)."
+  }
+  Write-Host '  tunnel connected' -ForegroundColor Green
+  $workerUrl = if (Test-Path $workerUrlFile) { (Get-Content $workerUrlFile -Raw).Trim() } else { $null }
+  if ($workerUrl) {
+    $live = $false
+    for ($i = 0; $i -lt 30 -and -not $live; $i++) {
+      Start-Sleep -Seconds 2
+      try { $live = [bool](Invoke-RestMethod "$workerUrl/api/health" -TimeoutSec 8).ok } catch {}
+    }
+    if ($live) { Write-Host "  permanent address is live: $workerUrl" -ForegroundColor Green }
+    else { Write-Warning "The tunnel is connected but $workerUrl does not answer yet; give it a minute." }
+  }
+  Write-Host ''
+  Write-Host 'DECAY//PROTOCOL is online (fixed tunnel)' -ForegroundColor Magenta
+  if ($workerUrl) { Write-Host "  Permanent address   : $workerUrl"; Write-Host "  Dynamic arena pages : $workerUrl/arena" }
+  Write-Host "  Logs                : $data"
+  Write-Host '  Stop with           : ./stop-online.ps1'
+  return
+}
+
+Write-Host 'Opening Cloudflare quick tunnel...' -ForegroundColor Cyan
 $url = $null
 # trycloudflare.com sometimes refuses a new quick tunnel for a while ("invalid UUID length: 0"),
 # especially right after another one was created. Retry with growing pauses.

@@ -52,6 +52,8 @@ function limited(key, max, windowMs){
 setInterval(() => { const t = Date.now(); for(const [k, l] of hits) if(!l.some(x => t - x < 15 * 60000)) hits.delete(k); }, 60000).unref();
 
 /* ---------- responses ---------- */
+// The front door (worker/index.js) tells this server's errors from Cloudflare's by the
+// Referrer-Policy header added here: send every error through send().
 function send(res, status, type, body, extra = {}){
   res.writeHead(status, {'Content-Type':type, 'X-Content-Type-Options':'nosniff', 'Referrer-Policy':'no-referrer', ...extra});
   res.end(body);
