@@ -3,7 +3,7 @@
    The server runs on the host PC behind a Cloudflare quick tunnel;
    start-online.ps1 publishes its current address in online.json.
    ============================================================ */
-G.arena = {base:null, status:'idle', rows:[], info:null, error:'', busy:false, result:null, name:'', author:''};
+G.arena = {base:null, status:'idle', rows:[], info:null, error:'', fightError:'', busy:false, result:null, name:'', author:''};
 G.custom = null;
 
 const ARENA_FORM = 'decay-protocol-arena-form', OWNER = 'decay-protocol-owner';
@@ -45,7 +45,7 @@ const arenaRedraw = () => { if(G.screen === 'arena') render(); };
 
 async function arenaLoad(){
   const A = G.arena;
-  A.status = 'loading'; A.error = ''; arenaRedraw();
+  A.status = 'loading'; A.error = ''; A.fightError = ''; arenaRedraw();
   try{
     if(!A.base) A.base = await withTimeout(arenaBase(), 10000);
     const [info, lb] = await Promise.all([arenaApi('/api/health'), arenaApi('/api/leaderboard')]);
@@ -70,12 +70,20 @@ async function arenaSubmit(){
 }
 /* Fight any arena program right here in the browser. */
 async function arenaFight(id){
+  G.arena.fightError = '';
   try{
     const d = await arenaApi('/api/programs/' + encodeURIComponent(id));
     G.custom = {name:d.program.name, avatar:d.program.avatar, cards:d.program.cards};
     G.mode = 'ai'; G.bot = 'custom'; G.names = ['Player', d.program.name]; G.builds = [starter(), []];
     startBattle();
-  }catch(e){ G.arena.error = friendly(e); render(); }
+  }catch(e){
+    // Shown above the list: the upload form's error box sits far below it on phones. A program that
+    // was replaced or removed since the list loaded leaves the list too.
+    G.arena.fightError = friendly(e);
+    if(/not found/i.test(G.arena.fightError)) G.arena.rows = G.arena.rows.filter(r => r.id !== id);
+    arenaRedraw();
+    document.getElementById('arena-fight-error')?.scrollIntoView({block:'nearest'});
+  }
 }
 
 function renderArena(){
@@ -83,7 +91,7 @@ function renderArena(){
   const pill = {online:'<span class="live"><i></i> Server online</span>', loading:'<span class="live wait"><i></i> Connecting…</span>',
                 offline:'<span class="live off"><i></i> Server offline</span>', idle:'<span class="live wait"><i></i> Not connected</span>'}[A.status];
   const pctOf = s => Math.round(s * 100);
-  const board = A.status === 'online' ? `
+  const board = A.status === 'online' ? `${A.fightError ? `<div class="error" id="arena-fight-error" style="margin:0 0 12px">${esc(A.fightError)}</div>` : ''}
     <div class="card" style="padding:6px 10px"><table class="lb">
       <thead><tr><th>#</th><th>Program</th><th class="hide-sm">W-L-D</th><th>Score</th><th></th></tr></thead><tbody>
       ${A.rows.map(r => `<tr class="${r.id === myId ? 'me' : ''}"><td class="rank r${r.rank}">${r.rank}</td>
