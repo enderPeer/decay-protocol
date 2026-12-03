@@ -7,11 +7,12 @@ G.online = {status:'idle', code:'', token:'', room:null, joinCode:'', name:'', e
 G.returnTo = null;
 try{ G.online.name = localStorage.getItem('decay-protocol-online-name') || ''; }catch(e){}
 
-/* Seat tokens are kept per browser tab, so two tabs on one device are two different players. */
+/* Seat tokens are kept per browser tab, so two tabs on one device are two different players.
+   A copy in localStorage lets a new tab of this browser take its seat back once the room is full. */
 const seatKey = code => 'decay-protocol-seat-' + code;
-const seatFor = code => { try{ return sessionStorage.getItem(seatKey(code)); }catch(e){ return null; } };
-const saveSeat = (code, token) => { try{ sessionStorage.setItem(seatKey(code), token); }catch(e){} };
-const dropSeat = code => { try{ sessionStorage.removeItem(seatKey(code)); }catch(e){} };
+const seatFor = (code, any) => { try{ return sessionStorage.getItem(seatKey(code)) || (any ? localStorage.getItem(seatKey(code)) : null); }catch(e){ return null; } };
+const saveSeat = (code, token) => { try{ sessionStorage.setItem(seatKey(code), token); localStorage.setItem(seatKey(code), token); }catch(e){} };
+const dropSeat = code => { try{ sessionStorage.removeItem(seatKey(code)); localStorage.removeItem(seatKey(code)); }catch(e){} };
 const inviteLink = () => `${location.origin}${location.pathname}#room=${G.online.code}`;
 const onlineRedraw = () => { if(G.screen === 'online') render(); };
 const seatHeaders = () => ({'X-Player-Token':G.online.token});
@@ -54,12 +55,13 @@ async function onlineJoin(){
   if(!/^[A-Z0-9]{5}$/.test(code)){ O.error = 'Room codes have 5 letters or numbers.'; render(); return; }
   O.busy = true; O.error = ''; render();
   try{
-    const saved = seatFor(code);
+    let saved = seatFor(code), r;
+    if(!saved) r = await onlineApi(`/api/rooms/${code}/join`, {method:'POST', body:JSON.stringify({name:O.name})})
+      .catch(e => { if(/two players/.test(e.message) && (saved = seatFor(code, true))) return null; throw e; });   // full, but maybe with our seat (the link opened in a new tab)
     if(saved){
       O.code = code; O.token = saved;
       setRoom(await onlineApi(`/api/rooms/${code}`, {headers:seatHeaders()}));
     } else {
-      const r = await onlineApi(`/api/rooms/${code}/join`, {method:'POST', body:JSON.stringify({name:O.name})});
       O.played = 0; setRoom(r.room, r.token);
     }
   }catch(e){ O.error = friendly(e); }
@@ -112,7 +114,7 @@ async function onlineNext(){
 }
 function onlineLeave(){
   const O = G.online;
-  clearTimeout(O.timer); dropSeat(O.code);
+  clearTimeout(O.timer);   // the seat stays saved: the server keeps it, so entering the code again takes you back to it
   Object.assign(O, {code:'', token:'', room:null, status:'lobby', played:0, error:''});
   try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
   render();
