@@ -88,7 +88,7 @@ const CHAMPIONS = {
      7
     ]
    ],
-   "desc": "Leads with Feint, reads MY_LIFE and FOE_LIFE, branches on what it sees, repairs its own code, keeps 3 spare move cards against decay.",
+   "desc": "Leads with Strike, reads MY_LIFE and FOE_LIFE, branches on what it sees, repairs its own code, keeps 3 spare move cards against decay.",
    "beats": "Self-Healing Mender, Leech-Loop Punisher",
    "weak": "Isotope",
    "vsHouse": 0.835
@@ -165,7 +165,7 @@ const CHAMPIONS = {
      10
     ]
    ],
-   "desc": "Leads with Feint, reads MY_LIFE and FOE_LIFE, branches on what it sees, repairs its own code, keeps 3 spare move cards against decay.",
+   "desc": "Leads with Strike, reads MY_LIFE and FOE_LIFE, branches on what it sees, repairs its own code, keeps 3 spare move cards against decay.",
    "beats": "Leech-Loop Punisher, Chameleon",
    "weak": "Isotope",
    "vsHouse": 0.792
@@ -247,9 +247,9 @@ const CHAMPIONS = {
      8
     ]
    ],
-   "desc": "Leads with Strike, reads MY_LIFE and FOE_LIFE, branches on what it sees, keeps 7 spare move cards against decay.",
+   "desc": "Leads with Counter, reads MY_LIFE and FOE_LIFE, branches on what it sees, keeps 7 spare move cards against decay.",
    "beats": "Burn Bot, Leech-Loop Punisher",
-   "weak": "nothing in the hall of fame",
+   "weak": "none of the other champions",
    "vsHouse": 0.946
   },
   {
@@ -329,7 +329,7 @@ const CHAMPIONS = {
      0
     ]
    ],
-   "desc": "Leads with Feint, reads MY_LIFE, branches on what it sees, repairs its own code, keeps 6 spare move cards against decay.",
+   "desc": "Leads with Strike, reads MY_LIFE, branches on what it sees, repairs its own code, keeps 6 spare move cards against decay.",
    "beats": "Leech-Loop Punisher, Self-Healing Mender",
    "weak": "Isotope",
    "vsHouse": 0.675
@@ -411,7 +411,7 @@ const CHAMPIONS = {
      "A"
     ]
    ],
-   "desc": "Leads with Feint, reads MY_LIFE, branches on what it sees, repairs its own code, keeps 4 spare move cards against decay.",
+   "desc": "Leads with Strike, reads MY_LIFE, branches on what it sees, repairs its own code, keeps 4 spare move cards against decay.",
    "beats": "Leech-Loop Punisher, Self-Healing Mender",
    "weak": "Isotope",
    "vsHouse": 0.72
@@ -488,7 +488,7 @@ const CHAMPIONS = {
      3
     ]
    ],
-   "desc": "Leads with Feint, reads MY_LIFE, branches on what it sees, repairs its own code, keeps 4 spare move cards against decay.",
+   "desc": "Leads with Strike, reads MY_LIFE, branches on what it sees, repairs its own code, keeps 4 spare move cards against decay.",
    "beats": "Leech-Loop Punisher, Self-Healing Mender",
    "weak": "Isotope",
    "vsHouse": 0.691

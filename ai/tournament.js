@@ -62,7 +62,9 @@ const NAMES = ['Halflife', 'Fallout', 'Isotope', 'Meltdown', 'Afterglow', 'Neutr
 function describe(cards){
   const ops = cards.map(c => c[0]), outs = cards.filter(c => c[0] === 'OUT').map(c => E.MOVES[c[1]].name);
   const reads = [...new Set(cards.filter(c => c[0] === 'LOAD').map(c => c[2]))];
-  const parts = [`Leads with ${outs[0] || 'nothing'}`];
+  // The lead is what round 1 really commits: the first OUT card in the listing often sits behind a branch.
+  const lead = E.exec(E.newPlayer('x', false, toCards(cards)), {MY_LIFE:E.START_LIFE, FOE_LIFE:E.START_LIFE, MY_FOCUS:0, FOE_FOCUS:0, ROUND:1, FOE_LAST:0, FOE_POW:0, MY_LAST:0, RAND:0}).out;
+  const parts = [`Leads with ${lead ? E.MOVES[lead.move].name : 'a Stall'}`];
   if(reads.length) parts.push(`reads ${reads.slice(0, 2).join(' and ')}`);
   if(ops.includes('JIF')) parts.push('branches on what it sees');
   if(ops.includes('REP')) parts.push('repairs its own code');
@@ -75,7 +77,7 @@ const list = picked.map((p, k) => {
   const vsOthers = picked.filter(q => q !== p).map(q => ({name:q.name, s:S[p.i][q.i]})).sort((a, b) => a.s - b.s);
   return {key:p.key, name:p.name, rank:k + 1, score:+p.score.toFixed(3), island:p.run, gen:p.gen, cards:p.cards,
           desc:describe(p.cards), beats:vsHouse.slice(0, 2).map(x => x.name).join(', '),
-          weak:(vsOthers[0] && vsOthers[0].s < .5) ? vsOthers[0].name : 'nothing in the hall of fame',
+          weak:(vsOthers[0] && vsOthers[0].s < .5) ? vsOthers[0].name : 'none of the other champions',   // only the picked champions are compared
           vsHouse:+(vsHouse.reduce((s, x) => s + x.s, 0) / vsHouse.length).toFixed(3)};
 });
 
