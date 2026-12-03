@@ -253,12 +253,14 @@ document.addEventListener('input', e => {
   const f = e.target.dataset && e.target.dataset.online;
   if(f) G.online[f] = f === 'joinCode' ? e.target.value.toUpperCase() : e.target.value;
 });
-// Invite links look like …/#room=ABCDE
-(() => {
+// Invite links look like …/#room=ABCDE. Opened in a tab that already shows the game, only the hash changes.
+function openInvite(){
   const m = location.hash.match(/^#room=([A-Za-z0-9]{5})$/);
-  if(!m) return;
+  if(!m || m[1].toUpperCase() === G.online.code) return;   // not an invite, or the room this tab is already in
   const O = G.online, code = m[1].toUpperCase(), saved = seatFor(code);
-  O.joinCode = code;
-  if(saved){ O.code = code; O.token = saved; }
+  clearTimeout(O.timer);   // another room's link: leave the one you were in (its seat stays saved)
+  Object.assign(O, {joinCode:code, code:saved ? code : '', token:saved || '', room:null, played:0});
   onlineEnter();
-})();
+}
+openInvite();
+window.addEventListener('hashchange', openInvite);
