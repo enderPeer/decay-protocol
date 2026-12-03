@@ -178,7 +178,7 @@ function save(){
   db.updated = new Date().toISOString();
   fs.mkdirSync(DATA_DIR, {recursive:true});
   const tmp = DB_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(db));
+  fs.writeFileSync(tmp, JSON.stringify(db), {flush:true});   // on disk before the rename, so a power cut cannot leave an empty arena.json
   fs.renameSync(tmp, DB_FILE);
 }
 function seedHouse(){
@@ -194,8 +194,15 @@ function load(){
   try{
     const data = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
     if(data && Array.isArray(data.programs) && data.results) db = data;
+    else throw new Error('arena.json does not hold an arena');
   }catch(e){
-    if(e.code !== 'ENOENT') console.error('Could not read arena data, starting fresh:', e.message);
+    // Starting fresh saves over arena.json, so move an unreadable one aside first (it may hold
+    // every player's program), and refuse to start if it cannot be moved.
+    if(e.code !== 'ENOENT'){
+      const kept = DB_FILE + '.broken-' + Date.now();
+      try{ fs.renameSync(DB_FILE, kept); }catch(_){ throw e; }
+      console.error('Could not read arena data (' + e.message + '); kept it as ' + kept + ', starting fresh.');
+    }
   }
   if(!db.programs.length) seedHouse();
   // Results only mean something under the rules they were played with: replay everything after a rules change.
