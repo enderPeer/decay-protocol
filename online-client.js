@@ -15,6 +15,8 @@ const dropSeat = code => { try{ sessionStorage.removeItem(seatKey(code)); }catch
 const inviteLink = () => `${location.origin}${location.pathname}#room=${G.online.code}`;
 const onlineRedraw = () => { if(G.screen === 'online') render(); };
 const seatHeaders = () => ({'X-Player-Token':G.online.token});
+/* The room and seat a request was sent from: an answer that arrives after you left that room is dropped. */
+const seatNow = () => G.online.code + ':' + G.online.token;
 
 async function ensureServer(){ if(!G.arena.base) G.arena.base = await withTimeout(arenaBase(), 10000); }
 async function onlineApi(path, opts = {}){ await ensureServer(); return arenaApi(path, opts); }
@@ -64,14 +66,16 @@ async function onlineJoin(){
   O.busy = false; onlineRedraw(); onlinePoll();
 }
 async function onlineRefresh(force){
-  const O = G.online;
+  const O = G.online, sent = seatNow();
   if(!O.code || !O.token) return;
   const before = JSON.stringify([O.room, O.error]);
   try{
-    O.room = await onlineApi(`/api/rooms/${O.code}`, {headers:seatHeaders()});
-    O.status = 'room'; O.error = '';
+    const room = await onlineApi(`/api/rooms/${O.code}`, {headers:seatHeaders()});
+    if(seatNow() !== sent) return;
+    O.room = room; O.status = 'room'; O.error = '';
     if(maybeStartBattle()) return;
   }catch(e){
+    if(seatNow() !== sent) return;
     O.error = friendly(e);
     if(/No room|not a player/.test(O.error)){ dropSeat(O.code); Object.assign(O, {code:'', token:'', room:null, status:'lobby'}); }
   }
@@ -89,22 +93,21 @@ function onlinePoll(){
   }, 1500);
 }
 async function onlineLock(){
-  const O = G.online;
+  const O = G.online, sent = seatNow();
   if(O.busy) return;
   O.busy = true; O.error = ''; render();
   try{
     const cards = arenaProgram().map(c => [c.op, ...c.f]);
-    O.room = await onlineApi(`/api/rooms/${O.code}/program`, {method:'POST', headers:seatHeaders(), body:JSON.stringify({cards})});
-    O.busy = false;
-    if(maybeStartBattle()) return;
-  }catch(e){ O.error = friendly(e); }
+    const room = await onlineApi(`/api/rooms/${O.code}/program`, {method:'POST', headers:seatHeaders(), body:JSON.stringify({cards})});
+    if(seatNow() === sent){ O.room = room; O.busy = false; if(maybeStartBattle()) return; }
+  }catch(e){ if(seatNow() === sent) O.error = friendly(e); }
   O.busy = false; onlineRedraw();
 }
 async function onlineNext(){
-  const O = G.online;
+  const O = G.online, sent = seatNow();
   G.auto = false;
-  try{ O.room = await onlineApi(`/api/rooms/${O.code}/next`, {method:'POST', headers:seatHeaders(), body:JSON.stringify({match:O.played})}); O.error = ''; }
-  catch(e){ O.error = friendly(e); }
+  try{ const room = await onlineApi(`/api/rooms/${O.code}/next`, {method:'POST', headers:seatHeaders(), body:JSON.stringify({match:O.played})}); if(seatNow() !== sent) return; O.room = room; O.error = ''; }
+  catch(e){ if(seatNow() !== sent) return; O.error = friendly(e); }
   G.screen = 'online'; render(); onlinePoll();
 }
 function onlineLeave(){
