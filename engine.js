@@ -3,16 +3,18 @@
    No DOM access in here.
    ============================================================ */
 const DECAY_SCALE = 0.55;   // default for RULES.decayScale: how radioactive cards are
+const FOCUS_EVAP = 0.10;    // default for RULES.focusEvap: chance for each stored focus point to evaporate per round
 /* Tunable rules (the balance study on the cluster tries different values).
-   freeThoughts: instructions per round that cost no life; decayScale: decay speed. */
+   freeThoughts: instructions per round that cost no life; decayScale: decay speed;
+   focusEvap: focus evaporation (story mode's shielded cells set both decay rules to 0). */
 // Defaults chosen by the balance study on the GPU cluster (ai/balance.json): with 5 free thoughts
 // evolved programs actually read the fight and branch, and a half-strength Drain heal keeps Drain
 // from dominating long games. drainHeal: share of Drain damage that is healed.
-const RULES = {freeThoughts:5, decayScale:DECAY_SCALE, drainHeal:0.5};
+const RULES = {freeThoughts:5, decayScale:DECAY_SCALE, drainHeal:0.5, focusEvap:FOCUS_EVAP};
 function setRules(r){ Object.assign(RULES, r || {}); }
 const thinkCost = steps => Math.max(0, steps - RULES.freeThoughts);
 const START_LIFE = 60, CAP = 5, STEP_LIMIT = 40, MAX_ROUNDS = 25, MAX_CARDS = 14,
-      MAX_INTEG = 3, FOCUS_MAX = 12, RAD_GROWTH = 0.04, FOCUS_EVAP = 0.10;
+      MAX_INTEG = 3, FOCUS_MAX = 12, RAD_GROWTH = 0.04;
 
 const MOVES = [
   {key:'stall',   name:'Stall',   color:'#7c8276', short:'No move: the program never decided.'},
@@ -250,7 +252,7 @@ function decayPlayer(p, round){
     }
   });
   let lost = 0;
-  for(let k = 0; k < p.focus; k++) if(R() < FOCUS_EVAP) lost++;
+  for(let k = 0; k < p.focus; k++) if(R() < RULES.focusEvap) lost++;
   if(lost){ p.focus -= lost; events.push({type:'focus', html:`${who} lost ${lost} stored focus to decay.`}); }
   return events;
 }
@@ -328,7 +330,7 @@ function runMatch(cardsA, cardsB, opts = {}){
 
 /* Lets Node (the arena server) load this same file. Browsers ignore it. */
 if(typeof module !== 'undefined' && module.exports){
-  module.exports = {RULES, setRules, thinkCost, START_LIFE, CAP, STEP_LIMIT, MAX_ROUNDS, MAX_CARDS, MAX_INTEG, FOCUS_MAX, RAD_GROWTH,
+  module.exports = {RULES, setRules, thinkCost, START_LIFE, CAP, STEP_LIMIT, MAX_ROUNDS, MAX_CARDS, MAX_INTEG, FOCUS_MAX, RAD_GROWTH, FOCUS_EVAP,
     MOVES, VARS, VAR_DESC, CONDS, CATS, OPS, PRESETS, mk, clone, fmt, pad, esc, plain, isMutated,
     newPlayer, exec, resolve, decayPlayer, applyRepairs, runMatch, useRng, hashSeed, mulberry32};
 }

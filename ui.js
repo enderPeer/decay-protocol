@@ -66,6 +66,7 @@ function renderHome(){
       </div>
       <div class="hero-art">${heroArt(cost)}</div>
     </section>
+    ${ACT.story ? storyBanner() : ''}
 
     <div class="section-title"><h2>How it works</h2><button class="btn ghost sm" data-a="guide">Full rules ${icon('next')}</button></div>
     <div class="steps">${steps.map(([ic, c, t, d], k) => `
@@ -319,6 +320,7 @@ function fighter(i){
   const p = G.players[i], pct = Math.max(0, p.life / START_LIFE * 100), low = p.life < START_LIFE * .25;
   const pips = Array.from({length:Math.max(5, p.focus)}, (_, k) => `<i class="${k < p.focus ? 'on' : ''}"></i>`).join('');
   const role = G.mode === 'ai' ? (i === 0 ? 'Your program' : 'Bot program')
+    : G.mode === 'story' ? (i === 0 ? 'Your program' : 'Hostile program')
     : G.mode === 'online' ? (i === G.online.room.you ? 'Your program' : 'Opponent') : `Player ${i + 1}`;
   const code = p.cards.length ? p.cards.map((c, idx) => codeLine(i, p, c, idx)).join('')
     : `<div class="empty-state" style="padding:18px">${icon('crack')}<div>Every card has decayed.<br>This program can only Stall.</div></div>`;
@@ -452,6 +454,7 @@ async function playRound(){
       setLife(i, start[i] - thinkCost(k + 1));
     }
     await sleep(G.speed);
+    if(G.players !== P) return;   // the player left and another fight replaced this one: stop touching it
   }
   for(const i of [0, 1]){
     const p = P[i], t = r[i].trace.length;
@@ -483,6 +486,7 @@ async function playRound(){
   addLog('result', [0, 1].map(i => `<b>${esc(P[i].name)}</b> ${res.dmg[i] ? `<span style="color:var(--crimson)">−${res.dmg[i]}</span>` : '±0'}${res.heal[i] ? ` <span style="color:var(--phosphor)">+${res.heal[i]}</span>` : ''}`).join(' · '));
   render();
   await sleep(G.speed > 0 ? 550 : 0);
+  if(G.players !== P) return;
 
   // 3. radioactive decay, then repairs
   const events = [...decayPlayer(P[0], G.round), ...decayPlayer(P[1], G.round), ...applyRepairs(P[0], r[0].repairs), ...applyRepairs(P[1], r[1].repairs)];
@@ -490,6 +494,7 @@ async function playRound(){
   render();
   if(P.some(p => p.cards.some(c => c.dead))){
     await sleep(G.speed > 0 ? 950 : 0);
+    if(G.players !== P) return;
     P.forEach(p => p.cards = p.cards.filter(c => !c.dead));
   }
 

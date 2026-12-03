@@ -7,6 +7,30 @@ Nothing you build lasts forever.
 
 **Play:** https://enderpeer.github.io/decay-protocol/
 
+## Story mode: learn by playing
+
+**Story** in the top bar (or the banner on the home page) opens a campaign of containment
+cells. Each cell holds an enemy program constructed around **one new function** (a card, a
+move, a sensor or a rule), so the game is introduced one piece at a time:
+
+- **Briefing**: the mentor explains the new function with the exact numbers, and you read the
+  enemy's program line by line, every line annotated in plain English. With `creature.js`
+  loaded, the enemy also stands there as the specimen its program grows into.
+- **Editor**: your card library holds only what the story has unlocked so far, and the program
+  you finished the previous cell with carries over. Three hints per cell, then a program that works.
+- **Battle**: a coach explains every round: how many lines each program ran and what that cost,
+  why the moves did what they did (Guard absorbs twice its power, a Strike catches a Feint for
+  double, ...) and what decayed, with a short note the first time something new happens.
+  **Show the thinking** replays both programs step by step, with register values and every IF.
+- **Shielded cells**: until decay is the lesson, cells run with `RULES.decayScale` and
+  `RULES.focusEvap` at 0, so nothing changes under the player while they learn the basics.
+- **Stars**: winning clears a cell; two bonus objectives reward the clean solution. Later cells
+  combine functions, the old solutions stop working, and the last cell is a boss.
+
+Progress is kept in the browser. `node ai/story-check.js` checks the campaign against the real
+engine: the data of every cell, that its solution wins (95% of games in shielded cells, 80% under
+decay), that the listed wrong programs lose, and how plain one-move programs fare.
+
 ## How it is hosted
 
 ```
@@ -142,6 +166,7 @@ wins plus half the draws, out of all games played. Each browser can keep up to 3
 | `ui.js` | screens: home, opponents, editor, battle, rulebook |
 | `arena-client.js` | in-game Arena screen |
 | `online-client.js` | in-game Online 1v1 rooms |
+| `story.js`, `story.css`, `story-data.js` | story mode: map, briefings, round coach, results; the campaign (checked by `ai/story-check.js`) |
 | `ai-lab.js`, `champions.js` | AI Lab screen; the evolved champions (generated) |
 | `ai/` | self-play evolution, analysis, final tournament, balance study results |
 | `cluster/` | GPU-cluster scripts: art toolchain, image generation, Blender, training |
