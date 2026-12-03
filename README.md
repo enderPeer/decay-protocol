@@ -109,6 +109,26 @@ under the SIL Open Font License 1.1; the licence texts sit next to the fonts.
   `cluster/blender/hero.py` made the previous neon art; the setup script is still what the
   champion portraits run on.
 
+## Sound and motion
+
+Everything was generated on the GPU cluster with open models (`cluster/setup-sfx.sh` installs
+them in user space on rig A):
+
+- **Sound effects** (`assets/sfx/*.mp3`): MOSS-SoundEffect v2.0 (Apache-2.0) made four takes
+  of each sound from `cluster/sfx-prompts.json` (`cluster/gen-sfx.py`). LAION CLAP
+  (Apache-2.0) ranked the takes against their descriptions (`cluster/rank-sfx.py`), and
+  `cluster/export-sfx.py` trimmed, levelled and encoded the winners. The lab ambience is
+  cross-faded into a seamless loop.
+- **Moving backgrounds** (`assets/bg/hero-anim.*`, `battle-anim.*`): Wan2.2 TI2V-5B
+  (Apache-2.0) animated the hero image and a painted lab wall (`cluster/backdrop-prompts.json`)
+  from `cluster/loop-prompts.json` (`cluster/gen-loop.py`). `cluster/make-loop.py` cross-fades
+  the ends into a seamless loop and encodes WebM, MP4 and a poster.
+- **In the game** (`fx.js`): sound starts with your first click (a browser rule) and the
+  speaker button in the top bar turns it off for good. Every move has its own hit, decay and
+  REPAIR have theirs, and a quiet lab hum plays during battles. Hits throw sparks and shake
+  the screen a little; heals rise as embers; crumbling cards fall to dust. With
+  "reduce motion" switched on in the system, the backgrounds stand still and the effects stop.
+
 ## The arena
 
 Upload a program from the in-game **Arena** screen. It plays every other program 8 times
@@ -143,6 +163,7 @@ wins plus half the draws, out of all games played. Each browser can keep up to 3
 | `arena-client.js` | in-game Arena screen |
 | `online-client.js` | in-game Online 1v1 rooms |
 | `ai-lab.js`, `champions.js` | AI Lab screen; the evolved champions (generated) |
+| `fx.js` | sound, the moving battle backdrop and the sparks, embers and dust of play |
 | `ai/` | self-play evolution, analysis, final tournament, balance study results |
 | `cluster/` | GPU-cluster scripts: art toolchain, image generation, Blender, training |
 | `assets/` | portraits, move plates and the hero image (WebP) |

@@ -1,0 +1,9 @@
+{
+  "negative": "camera movement, camera shake, zoom, pan, rotation, dolly, morphing, warping, distortion, melting, people, hands, text, letters, watermark, low quality, blurry",
+  "jobs": [
+    {"id": "hero", "image": "art/src/hero-art.png", "seeds": [31, 32], "frames": 121, "steps": 50,
+     "prompt": "A locked-off still shot of old metal punch cards lying on a vintage control panel. Tiny glowing green and orange embers and ash flakes drift slowly upward from the cracked card on the right while its cracks glow faintly, the green trace on the round oscilloscope screen pulses and scrolls, the needles of the analog gauges tremble slightly and the vacuum tubes flicker softly. The camera does not move."},
+    {"id": "battlebg", "image": "art/raw/battlebg-23.png", "seeds": [41, 42], "frames": 121, "steps": 50,
+     "prompt": "A locked-off still shot of a dim laboratory wall of instrument racks. The green traces on the two oscilloscope screens scroll and pulse, the rows of vacuum tubes flicker warmly, gauge needles twitch, and faint dust motes float slowly through the air. The camera does not move."}
+  ]
+}
