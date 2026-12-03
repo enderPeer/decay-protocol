@@ -63,6 +63,9 @@ function crAliveMask(i, cards){
   const left = crBag(best || []);
   return cards.map(c => { const s = crSig(c), k = left.get(s) || 0; if(k) left.set(s, k - 1); return k > 0; });
 }
+/* Story cells hand you their own programs in editor slot 0. They get a creature memory of their own (slot 2,
+   not saved), so story fights and creations never push your saved program's creature out of its six genomes. */
+const crSlot = i => G.mode === 'story' ? 2 : i;
 /* Seconds since the page loaded, negated: used as every idle animation's delay, so a re-render
    (the whole screen is rebuilt on each click) picks each loop up where it was instead of restarting it. */
 const crT0 = () => -Math.round(performance.now() / 10) / 100;
@@ -372,10 +375,10 @@ function creatureSVG(cards, o = {}){
 
 /* ---------- the editor's specimen chamber ---------- */
 function specimenPanel(){
-  const i = G.buildIdx, cards = G.builds[i], mask = crAliveMask(i, cards), now = performance.now();
+  const i = G.buildIdx, slot = crSlot(i), cards = G.builds[i], mask = crAliveMask(slot, cards), now = performance.now();
   const pend = cards.filter((c, k) => !mask[k]), alive = cards.length - pend.length;
   const state = !cards.length ? 'empty' : !alive ? 'assembling' : pend.length ? 'modified' : 'alive';
-  const b = CR.birth && CR.birth.idx === i && now - CR.birth.at < 3000 ? CR.birth : null;
+  const b = CR.birth && CR.birth.idx === slot && now - CR.birth.at < 3000 ? CR.birth : null;
   const fresh = CR.fresh || G.justAdded;
   CR.fresh = null; CR.hl = null;
   if(fresh && !b && cards.some(c => c.id === fresh)) crSound('print', {rate:.95 + (fresh % 7) * .015});
@@ -418,7 +421,7 @@ function fighterCreature(i){
     // survives a reload); never a bot's, an AI Lab champion's or an online opponent's
     const own = G.mode === 'watch' ? [] : G.mode === 'online' ? [[0, G.builds[G.online.room.you]]]
       : G.mode === 'pvp' ? [[0, G.builds[0]], [1, G.builds[1]]] : [[0, G.builds[0]]];
-    own.forEach(([k, b]) => { if(b && b.length) crRemember(k, b); });
+    own.forEach(([k, b]) => { if(b && b.length) crRemember(crSlot(k), b); });
     crSound('hatch', {delay:.1}); crSound('servo', {delay:1.55, key:'servo-hatch'});   // steam as the tanks open, then the eyes
   }
   const p = G.players[i], age = now - CR.hatchAt, hatching = age < 2600;
@@ -442,15 +445,15 @@ function creatureStep(i, idx){
 /* ---------- wiring into the game ---------- */
 Object.assign(ACT, {
   'creature-create': () => {
-    const i = G.buildIdx, cards = G.builds[i], mask = crAliveMask(i, cards);
+    const i = G.buildIdx, slot = crSlot(i), cards = G.builds[i], mask = crAliveMask(slot, cards);
     const ids = new Set(cards.filter((c, k) => !mask[k]).map(c => c.id));
-    crRemember(i, cards);
-    CR.birth = {idx:i, at:performance.now(), ids, full:ids.size === cards.length};
+    crRemember(slot, cards);
+    CR.birth = {idx:slot, at:performance.now(), ids, full:ids.size === cards.length};
     crSound('create'); crSound('servo', {delay:1.5});    // the surge, then the eyes open (crOpen at 1.5 s)
   },
   'creature-replay': () => {
     const i = G.buildIdx;
-    CR.birth = {idx:i, at:performance.now(), ids:new Set(G.builds[i].map(c => c.id)), full:true};
+    CR.birth = {idx:crSlot(i), at:performance.now(), ids:new Set(G.builds[i].map(c => c.id)), full:true};
     crSound('create'); crSound('servo', {delay:1.5});
   },
 });
