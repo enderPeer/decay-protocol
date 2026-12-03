@@ -26,7 +26,7 @@ async function onlineApi(path, opts = {}){ await ensureServer(); return arenaApi
 async function onlineEnter(){
   const O = G.online;
   G.screen = 'online'; G.returnTo = null; O.error = '';
-  if(O.code && O.token){ render(); await onlineRefresh(true); onlinePoll(); return; }
+  if(O.code && O.token){ if(!O.room) O.status = 'connecting'; render(); await onlineRefresh(true); onlinePoll(); return; }
   O.status = 'connecting'; render();
   try{ await ensureServer(); O.status = 'lobby'; }
   catch(e){ O.status = 'offline'; O.error = friendly(e); G.arena.base = null; }
@@ -80,6 +80,7 @@ async function onlineRefresh(force){
     if(seatNow() !== sent) return;
     O.error = friendly(e);
     if(/No room|not a player/.test(O.error)){ dropSeat(O.code); Object.assign(O, {code:'', token:'', room:null, status:'lobby'}); }
+    else if(!O.room) O.status = 'offline';   // a saved seat but no answer yet: show the offline card (Try again); the poll keeps trying
   }
   if(force || JSON.stringify([O.room, O.error]) !== before) onlineRedraw();
 }
