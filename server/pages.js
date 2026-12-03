@@ -6,7 +6,7 @@ A.setAssetBase('/');   // pages live under /arena/..., so asset paths must start
 const { esc, pad, MOVES, OPS, CATS } = E;
 
 const PAGES_URL = process.env.PAGES_URL || 'https://enderpeer.github.io/decay-protocol/';
-const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23e879f9'%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3Cpath d='M7 3.34A10 10 0 0 1 17 3.34L13.75 8.97A3.5 3.5 0 0 0 10.25 8.97Z'/%3E%3Cpath d='M22 12A10 10 0 0 1 17 20.66L13.75 15.03A3.5 3.5 0 0 0 15.5 12Z'/%3E%3Cpath d='M7 20.66A10 10 0 0 1 2 12L8.5 12A3.5 3.5 0 0 0 10.25 15.03Z'/%3E%3C/g%3E%3C/svg%3E";
+const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23b8e038'%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3Cpath d='M7 3.34A10 10 0 0 1 17 3.34L13.75 8.97A3.5 3.5 0 0 0 10.25 8.97Z'/%3E%3Cpath d='M22 12A10 10 0 0 1 17 20.66L13.75 15.03A3.5 3.5 0 0 0 15.5 12Z'/%3E%3Cpath d='M7 20.66A10 10 0 0 1 2 12L8.5 12A3.5 3.5 0 0 0 10.25 15.03Z'/%3E%3C/g%3E%3C/svg%3E";
 
 const tint = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
 const badge = (ico, color, cls = 'opbadge') => `<span class="${cls}" style="background:${tint(color, .16)};color:${color}">${A.icon(ico)}</span>`;
@@ -14,7 +14,7 @@ const opColor = op => CATS[OPS[op].cat].color;
 const pct = x => `${Math.round(x * 100)}%`;
 const moveChip = m => `<span class="inline">${badge(MOVES[m].key, MOVES[m].color)}<b style="color:${MOVES[m].color}">${MOVES[m].name}</b></span>`;
 const who = (p, size = 'sm') => `<a class="who" href="/arena/p/${esc(p.id)}"><span class="avatar ${size}">${A.avatar(p.avatar)}</span><span><b>${esc(p.name)}</b><small>by ${esc(p.author)}${p.house ? ' · house bot' : ''}</small></span></a>`;
-const scorebar = s => `<div class="scorebar"><div class="meter"><i style="width:${(s * 100).toFixed(1)}%;background:linear-gradient(90deg,#7c5cff,#34d399)"></i></div><b class="mono">${pct(s)}</b></div>`;
+const scorebar = s => `<div class="scorebar"><div class="meter"><i style="width:${(s * 100).toFixed(1)}%;background:linear-gradient(90deg,var(--amber),var(--phosphor))"></i></div><b class="mono">${pct(s)}</b></div>`;
 function ago(iso){
   const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
   if(s < 60) return 'just now';
@@ -23,7 +23,8 @@ function ago(iso){
   return `${Math.floor(s / 86400)} days ago`;
 }
 
-function layout(title, body, {refresh} = {}){
+const FONTS = 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap';
+function layout(title, body, {refresh, board} = {}){
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -31,14 +32,17 @@ function layout(title, body, {refresh} = {}){
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)} · DECAY//PROTOCOL</title>
 <link rel="icon" href="${FAVICON}">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="${FONTS}">
 <link rel="stylesheet" href="/styles.css">${refresh ? `\n<meta http-equiv="refresh" content="${refresh}">` : ''}
 </head>
 <body>
 <header class="topbar">
   <a class="brand" href="/arena"><span class="logo">${A.icon('rad')}</span><span>DECAY<b>//</b>PROTOCOL</span></a>
+  <span class="brand-unit">ARENA//LIVE</span>
   <nav class="nav">
-    <a class="btn ghost sm" href="/arena">${A.icon('trophy')} Leaderboard</a>
-    <a class="btn ghost sm" href="/">${A.icon('play')} Play</a>
+    <a class="btn ghost sm ${board ? 'is-active' : ''}" href="/arena" title="Leaderboard" ${board ? 'aria-current="page"' : ''}>${A.icon('trophy')} Leaderboard</a>
+    <a class="btn ghost sm" href="/" title="Play">${A.icon('play')} Play</a>
   </nav>
 </header>
 <main class="page">${body}
@@ -68,7 +72,7 @@ function leaderboard(st){
       <td class="hide-sm mono">${r.w}-${r.l}-${r.d}</td><td>${scorebar(r.score)}</td><td class="hide-sm mono">${r.size}</td></tr>`).join('')}
     </tbody></table>
   </div>`;
-  return layout('Arena leaderboard', body, {refresh:30});
+  return layout('Arena leaderboard', body, {refresh:30, board:true});
 }
 
 function program(d){
@@ -104,7 +108,7 @@ function replay(rp){
     const why = rec.why[i] ? `<div class="ev crumble">${esc(rec.why[i])}</div>` : '';
     return `${moveChip(rec.out[i])}<div class="ev">power ${rec.pw[i]} · thought ${rec.steps[i]} step${rec.steps[i] === 1 ? '' : 's'}</div>${why}`;
   };
-  const delta = (rec, i) => `${rec.dmg[i] ? `<span style="color:var(--red)">−${rec.dmg[i]}</span>` : ''}${rec.heal[i] ? ` <span style="color:var(--green)">+${rec.heal[i]}</span>` : ''}`;
+  const delta = (rec, i) => `${rec.dmg[i] ? `<span style="color:var(--crimson)">−${rec.dmg[i]}</span>` : ''}${rec.heal[i] ? ` <span style="color:var(--phosphor)">+${rec.heal[i]}</span>` : ''}`;
   const rows = r.log.map(rec => `<tr>
     <td class="rank">${rec.round}</td>
     <td>${side(rec, 0)}</td><td>${side(rec, 1)}</td>
@@ -117,7 +121,7 @@ function replay(rp){
   <div class="build-head">
     <div><span class="eyebrow">${A.icon('play')} Replay · game ${rp.k + 1} of ${rp.games}</span>
       <h1>${esc(p0.name)} <span class="faint">vs</span> ${esc(p1.name)}</h1>
-      <p class="muted" style="margin:4px 0 0"><b style="color:var(--text)">${verdict}</b> after ${r.rounds} round${r.rounds === 1 ? '' : 's'} (${esc(r.reason)}). Final life ${r.life[0]} – ${r.life[1]}.</p></div>
+      <p class="muted" style="margin:4px 0 0"><b style="color:var(--ink)">${verdict}</b> after ${r.rounds} round${r.rounds === 1 ? '' : 's'} (${esc(r.reason)}). Final life ${r.life[0]} – ${r.life[1]}.</p></div>
   </div>
   <div class="games" style="margin-bottom:14px">${games}</div>
   <div class="card" style="padding:6px 10px">

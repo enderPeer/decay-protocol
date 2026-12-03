@@ -88,13 +88,21 @@ showed that with "every line costs 1 life" the winners never thought at all: eve
 champion was a blind `OUT`. With the first 5 lines per round free, evolved programs read
 the fight and branch; halving Drain's healing kept Drain from dominating long games.
 
-## Art pipeline (GPU cluster)
+## Look and art
 
-- `cluster/setup-art.sh`: Blender 4.5 LTS and Z-Image-Turbo (Apache-2.0) in a user venv.
-- `cluster/gen-images.py` + `cluster/art-prompts.json`: portraits, move art, backgrounds.
-- `cluster/contact-sheet.py`, `cluster/select-art.py`: review seeds, export WebP to `assets/`.
-- `cluster/blender/hero.py`: the home page hero, rendered with Cycles on the GPU using
-  the generated move art as card textures.
+The interface follows the **"Archive // Isotope-74"** style pack: lab hardware rather than
+neon. Dark olive panels on a grid, square corners, tactile buttons, amber for anything you
+can press, mono labels, Barlow Condensed headings and IBM Plex text (from Google Fonts).
+
+- **From the style pack:** the painted bot and player portraits, the eight move plates and
+  the hero image (WebP in `assets/`).
+- **Painted to match:** the six evolved champions' portraits, made with Z-Image-Turbo
+  (Apache-2.0) on the GPU cluster from `cluster/champion-prompts.json` via
+  `cluster/gen-images.py`, then cropped to the pack's head-and-shoulders framing.
+- **Earlier look:** `cluster/setup-art.sh` (Blender 4.5 LTS and Z-Image-Turbo in a user venv),
+  `cluster/art-prompts.json`, `cluster/contact-sheet.py`, `cluster/select-art.py` and
+  `cluster/blender/hero.py` made the previous neon art; the setup script is still what the
+  champion portraits run on.
 
 ## The arena
 
@@ -123,8 +131,8 @@ wins plus half the draws, out of all games played. Each browser can keep up to 3
 
 | File | What it is |
 |---|---|
-| `index.html`, `styles.css` | page shell and design system |
-| `art.js` | hand-drawn SVG icons, bot portraits, hero art |
+| `index.html`, `styles.css` | page shell and the "Archive // Isotope-74" design system |
+| `art.js` | SVG icons, painted portraits, move plates, hero image |
 | `engine.js` | rules, interpreter, combat, decay; also used by the server |
 | `ui.js` | screens: home, opponents, editor, battle, rulebook |
 | `arena-client.js` | in-game Arena screen |
@@ -132,7 +140,7 @@ wins plus half the draws, out of all games played. Each browser can keep up to 3
 | `ai-lab.js`, `champions.js` | AI Lab screen; the evolved champions (generated) |
 | `ai/` | self-play evolution, analysis, final tournament, balance study results |
 | `cluster/` | GPU-cluster scripts: art toolchain, image generation, Blender, training |
-| `assets/` | generated portraits, move art and backgrounds (WebP) |
+| `assets/` | portraits, move plates and the hero image (WebP) |
 | `server/` | arena server, storage and server-rendered pages |
 | `start-online.ps1`, `stop-online.ps1` | run the server and tunnel |
 | `worker/` | Cloudflare Worker behind the permanent address |

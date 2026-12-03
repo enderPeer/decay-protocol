@@ -151,11 +151,11 @@ function renderOnline(){
       ${O.error ? `<p class="faint" style="font-size:13px;margin:0 0 14px">${esc(O.error)}</p>` : ''}
       <button class="btn primary" data-a="online">${icon('counter')} Try again</button></div>`
     : `<div class="online-grid">
-      <div class="card">${badge('plus', '#7c5cff')}<h3>Create a room</h3>
+      <div class="card">${badge('plus', '#e59a24')}<h3>Create a room</h3>
         <p class="muted" style="font-size:14px;margin:0 0 12px">You get a 5-character code and a link to send to your opponent.</p>
         <label class="field"><span>Your name</span><input class="textin" data-online="name" maxlength="20" value="${esc(O.name)}" placeholder="Player 1"></label>
         <button class="btn primary" data-a="online-create" ${O.busy || O.status !== 'lobby' ? 'disabled' : ''}>${icon('play')} Create room</button></div>
-      <div class="card">${badge('users', '#22d3ee')}<h3>Join a room</h3>
+      <div class="card">${badge('users', '#5b9ec2')}<h3>Join a room</h3>
         <p class="muted" style="font-size:14px;margin:0 0 12px">Got a code or a link from a friend? Enter the code here.</p>
         <label class="field"><span>Room code</span><input class="textin mono codein" data-online="joinCode" maxlength="5" value="${esc(O.joinCode)}" placeholder="ABCDE" autocomplete="off"></label>
         <label class="field"><span>Your name</span><input class="textin" data-online="name" maxlength="20" value="${esc(O.name)}" placeholder="Player 2"></label>

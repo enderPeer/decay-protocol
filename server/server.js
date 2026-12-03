@@ -34,7 +34,8 @@ function clientIp(req){
   const viaProxy = PROXY_SECRET && req.headers['x-decay-proxy'] === PROXY_SECRET;
   return String((viaProxy && req.headers['x-decay-client-ip']) || req.headers['cf-connecting-ip'] || req.socket.remoteAddress || '?');
 }
-const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+// The style pack's typefaces (Barlow Condensed, IBM Plex Sans/Mono) come from Google Fonts.
+const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 /* ---------- tiny in-memory rate limiter ---------- */
 const hits = new Map();

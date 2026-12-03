@@ -89,7 +89,7 @@ function renderArena(){
       ${A.rows.map(r => `<tr class="${r.id === myId ? 'me' : ''}"><td class="rank r${r.rank}">${r.rank}</td>
         <td><div class="who"><span class="avatar sm">${avatar(r.avatar)}</span><span><b>${esc(r.name)}</b><small>by ${esc(r.author)}${r.house ? ' · house bot' : ''}</small></span></div></td>
         <td class="hide-sm mono">${r.w}-${r.l}-${r.d}</td>
-        <td><div class="scorebar"><div class="meter"><i style="width:${(r.score * 100).toFixed(1)}%;background:linear-gradient(90deg,#7c5cff,#34d399)"></i></div><b class="mono">${pctOf(r.score)}%</b></div></td>
+        <td><div class="scorebar"><div class="meter"><i style="width:${(r.score * 100).toFixed(1)}%;background:linear-gradient(90deg,var(--amber),var(--phosphor))"></i></div><b class="mono">${pctOf(r.score)}%</b></div></td>
         <td><button class="btn sm" data-a="arena-fight" data-id="${esc(r.id)}" title="Play against this program in your browser">${icon('strike')} Fight</button></td></tr>`).join('')}
       </tbody></table></div>`
     : A.status === 'offline' ? `<div class="card empty-state">${icon('rad')}<h3 style="margin:6px 0">The arena server is offline</h3>
@@ -102,7 +102,7 @@ function renderArena(){
   const res = A.result;
   const result = res ? `<div class="upload-result"><h3>${icon('trophy')} Ranked #${res.standing.rank} of ${res.total}</h3>
       <div>Score <b>${pctOf(res.standing.score)}%</b> · record <b class="mono">${res.standing.w}-${res.standing.l}-${res.standing.d}</b>${res.replaced ? ' · replaced your earlier version' : ''}</div>
-      ${res.best[0] ? `<div class="muted" style="margin-top:6px">Strongest against <b style="color:var(--text)">${esc(res.best[0].opponent.name)}</b> (${pctOf(res.best[0].score)}%), weakest against <b style="color:var(--text)">${esc(res.worst[0].opponent.name)}</b> (${pctOf(res.worst[0].score)}%).</div>` : ''}
+      ${res.best[0] ? `<div class="muted" style="margin-top:6px">Strongest against <b style="color:var(--ink)">${esc(res.best[0].opponent.name)}</b> (${pctOf(res.best[0].score)}%), weakest against <b style="color:var(--ink)">${esc(res.worst[0].opponent.name)}</b> (${pctOf(res.worst[0].score)}%).</div>` : ''}
       ${A.base ? `<a class="btn sm" style="margin-top:10px" href="${esc(A.base)}/arena/p/${esc(res.program.id)}" target="_blank" rel="noopener">${icon('code')} Matchups &amp; replays</a>` : ''}</div>` : '';
   const stats = A.status === 'online' && A.info ? `<div class="statgrid">
       <div class="card stat"><div class="k">Programs</div><div class="v">${A.info.programs}</div></div>

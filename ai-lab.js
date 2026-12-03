@@ -21,13 +21,13 @@ function lineChart(series, {w = 560, h = 190, yLabel = '', yMax = null, fmtY = v
   const top = yMax ?? (Math.max(...pts.map(p => p[1])) || 1);
   const L = 40, R = 10, T = 12, B = 26;
   const X = x => L + x / xMax * (w - L - R), Y = y => h - B - y / top * (h - T - B);
-  const grid = [0, .5, 1].map(f => `<line x1="${L}" x2="${w - R}" y1="${Y(top * f)}" y2="${Y(top * f)}" stroke="#283565" stroke-dasharray="${f ? '3 5' : ''}"/>
-      <text x="${L - 6}" y="${Y(top * f) + 4}" text-anchor="end" fill="#6371a0" font-size="11">${fmtY(top * f)}</text>`).join('');
-  const lines = series.map(s => `<polyline fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round" points="${s.points.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}"/>`).join('');
+  const grid = [0, .5, 1].map(f => `<line x1="${L}" x2="${w - R}" y1="${Y(top * f)}" y2="${Y(top * f)}" stroke="${f ? '#2a3028' : '#3d463a'}" stroke-dasharray="${f ? '2 4' : ''}"/>
+      <text x="${L - 6}" y="${Y(top * f) + 4}" text-anchor="end" fill="#9e9a8d" font-size="11">${fmtY(top * f)}</text>`).join('');
+  const lines = series.map(s => `<polyline fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" points="${s.points.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}"/>`).join('');
   return `<svg viewBox="0 0 ${w} ${h}" class="chart" role="img" aria-label="${esc(yLabel)} over generations">
     ${grid}${lines}
-    <text x="${L}" y="${h - 6}" fill="#6371a0" font-size="11">generation 0</text>
-    <text x="${w - R}" y="${h - 6}" text-anchor="end" fill="#6371a0" font-size="11">${xMax.toLocaleString('en')}</text></svg>`;
+    <text x="${L}" y="${h - 6}" fill="#9e9a8d" font-size="11">generation 0</text>
+    <text x="${w - R}" y="${h - 6}" text-anchor="end" fill="#9e9a8d" font-size="11">${xMax.toLocaleString('en')}</text></svg>`;
 }
 
 /* ---------- AI vs AI ---------- */
@@ -46,26 +46,25 @@ function labWatch(a, b){
 function renderLab(){
   if(!HAS_CHAMPS) return `${topbar()}<main class="page"><div class="card empty-state">${icon('cpu')}<h3>No champions yet</h3><p>Run ai/evolve.js and ai/tournament.js to fill the AI Lab.</p></div></main>`;
   const C = CHAMPIONS, ft = (C.rules && C.rules.freeThoughts) || 0;
-  const colors = {'island-a':'#9b85ff', 'island-b':'#22d3ee'};
-  const series = idx => Object.entries(C.history).map(([run, rows]) => ({name:run, color:colors[run] || '#f472b6', points:rows.map(r => [r[0], r[idx]])}));
-  const legend = Object.keys(C.history).map(run => `<span class="legend"><i style="background:${colors[run] || '#f472b6'}"></i>${run === 'island-a' ? 'Island A (rig A)' : run === 'island-b' ? 'Island B (rig B)' : esc(run)}</span>`).join('');
+  const colors = {'island-a':'#e59a24', 'island-b':'#5ab8a8'};
+  const series = idx => Object.entries(C.history).map(([run, rows]) => ({name:run, color:colors[run] || '#cc6677', points:rows.map(r => [r[0], r[idx]])}));
+  const legend = Object.keys(C.history).map(run => `<span class="legend"><i style="background:${colors[run] || '#cc6677'}"></i>${run === 'island-a' ? 'Island A (rig A)' : run === 'island-b' ? 'Island B (rig B)' : esc(run)}</span>`).join('');
   const champCard = c => {
     const next = C.list[c.rank % C.list.length];
     const code = c.cards.slice(0, 7).map((a, i) => { const card = {op:a[0], f:a.slice(1)};
       return `<div class="cl" style="--c:${opColor(card.op)}"><span class="n">${pad(i + 1)}</span>${opBadge(card.op)}<span class="tx">${esc(fmt(card))}</span></div>`; }).join('')
       + (c.cards.length > 7 ? `<div class="faint" style="font-size:12px;padding:2px 8px">+ ${c.cards.length - 7} more</div>` : '');
-    return `<div class="card champ">
-      <div class="bot-art">${avatar(c.key)}<span class="rankbadge">#${c.rank}</span></div>
-      <div class="champ-body">
-        <h3 style="margin:0">${esc(c.name)}</h3>
-        <div class="muted" style="font-size:12.5px">${c.island === 'island-a' ? 'Island A' : 'Island B'} · generation ${c.gen.toLocaleString('en')} · ${c.cards.length} cards</div>
-        <div class="scorebar" style="margin:8px 0"><div class="meter"><i style="width:${(c.score * 100).toFixed(1)}%;background:linear-gradient(90deg,#7c5cff,#34d399)"></i></div><b class="mono">${Math.round(c.score * 100)}%</b></div>
-        <p class="muted" style="font-size:13.5px;margin:0 0 10px">${esc(c.desc)}</p>
-        <details><summary class="muted" style="cursor:pointer;font-size:13px">Show its program</summary><div class="code" style="margin-top:8px">${code}</div></details>
-        <div class="cta" style="margin-top:12px">
-          <button class="btn primary sm" data-a="lab-fight" data-k="${c.key}">${icon('strike')} Fight it</button>
-          <button class="btn sm" data-a="lab-watch" data-k="${c.key}" data-k2="${next.key}">${icon('play')} Watch vs ${esc(next.name)}</button>
-        </div>
+    return `<div class="card bot champ">
+      <div class="head"><div class="avatar">${avatar(c.key)}</div>
+        <div style="min-width:0"><h3 style="margin:0">${esc(c.name)}</h3>
+        <div class="muted" style="font-size:12.5px">${c.island === 'island-a' ? 'Island A' : 'Island B'} · generation ${c.gen.toLocaleString('en')} · ${c.cards.length} cards</div></div>
+        <span class="rankbadge" title="Rank in the final tournament">#${c.rank}</span></div>
+      <div class="scorebar" title="Score in the final round robin"><div class="meter"><i style="width:${(c.score * 100).toFixed(1)}%;background:linear-gradient(90deg,var(--amber),var(--phosphor))"></i></div><b class="mono">${Math.round(c.score * 100)}%</b></div>
+      <p class="muted" style="font-size:13.5px;margin:0">${esc(c.desc)}</p>
+      <details><summary>Show its program</summary><div class="code" style="margin-top:8px">${code}</div></details>
+      <div class="cta" style="margin-top:2px">
+        <button class="btn primary sm" data-a="lab-fight" data-k="${c.key}">${icon('strike')} Fight it</button>
+        <button class="btn sm" data-a="lab-watch" data-k="${c.key}" data-k2="${next.key}">${icon('play')} Watch vs ${esc(next.name)}</button>
       </div></div>`;
   };
   const bal = C.balance && C.balance.length ? `<div class="card" style="margin-top:16px">
@@ -91,7 +90,7 @@ function renderLab(){
       <div class="card"><h3>${icon('trophy')} Hall of fame size</h3><p class="muted" style="font-size:13px;margin:0 0 6px">Each step up is a program that beat every recent champion.</p>${lineChart(series(2), {yLabel:'hall of fame'})}${legend}</div>
       <div class="card"><h3>${icon('target')} Best score against the current opponents</h3><p class="muted" style="font-size:13px;margin:0 0 6px">It drops as the hall of fame gets stronger: the opponents improve too.</p>${lineChart(series(1), {yLabel:'best score', yMax:1, fmtY:v => Math.round(v * 100) + '%'})}${legend}</div>
     </div>
-    <h2 style="margin:28px 0 12px">The champions</h2>
+    <div class="section-title"><h2>The champions</h2><span class="muted" style="font-size:14px">Ranked by a final round robin of ${C.finalGames ? C.finalGames.toLocaleString('en') + ' games' : 'every entrant'}</span></div>
     <div class="bots">${C.list.map(champCard).join('')}</div>
     ${bal}
   </main>`;

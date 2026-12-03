@@ -15,15 +15,15 @@ const START_LIFE = 60, CAP = 5, STEP_LIMIT = 40, MAX_ROUNDS = 25, MAX_CARDS = 14
       MAX_INTEG = 3, FOCUS_MAX = 12, RAD_GROWTH = 0.04, FOCUS_EVAP = 0.10;
 
 const MOVES = [
-  {key:'stall',   name:'Stall',   color:'#64748b', short:'No move: the program never decided.'},
-  {key:'strike',  name:'Strike',  color:'#f87171', short:'Deal X damage. Double damage into a Feint.'},
-  {key:'guard',   name:'Guard',   color:'#60a5fa', short:'Absorb up to 2×X from a Strike or Drain.'},
-  {key:'feint',   name:'Feint',   color:'#fbbf24', short:'Deal X, slipping past Guard and Counter. Loses to Strike.'},
-  {key:'counter', name:'Counter', color:'#a78bfa', short:'Reflect a Strike or Drain back, plus X.'},
-  {key:'focus',   name:'Focus',   color:'#22d3ee', short:'Store X focus (max 5 per round). Take +50% damage.'},
-  {key:'heal',    name:'Heal',    color:'#34d399', short:'Turn up to X stored focus into life.'},
-  {key:'drain',   name:'Drain',   color:'#f472b6', short:'Deal X/2 and heal half of what you dealt.'},
-  {key:'yield',   name:'Yield',   color:'#94a3b8', short:'Surrender, keeping half your life.'},
+  {key:'stall',   name:'Stall',   color:'#7c8276', short:'No move: the program never decided.'},
+  {key:'strike',  name:'Strike',  color:'#e05a47', short:'Deal X damage. Double damage into a Feint.'},
+  {key:'guard',   name:'Guard',   color:'#5b9ec2', short:'Absorb up to 2×X from a Strike or Drain.'},
+  {key:'feint',   name:'Feint',   color:'#e5a336', short:'Deal X, slipping past Guard and Counter. Loses to Strike.'},
+  {key:'counter', name:'Counter', color:'#d18352', short:'Reflect a Strike or Drain back, plus X.'},
+  {key:'focus',   name:'Focus',   color:'#5ab8a8', short:'Store X focus (max 5 per round). Take +50% damage.'},
+  {key:'heal',    name:'Heal',    color:'#67c97a', short:'Turn up to X stored focus into life.'},
+  {key:'drain',   name:'Drain',   color:'#cc6677', short:'Deal X/2 and heal half of what you dealt.'},
+  {key:'yield',   name:'Yield',   color:'#93968a', short:'Surrender, keeping half your life.'},
 ];
 const VARS = ['MY_LIFE','FOE_LIFE','MY_FOCUS','FOE_FOCUS','ROUND','FOE_LAST','FOE_POW','MY_LAST','RAND'];
 const VAR_DESC = {
@@ -33,12 +33,12 @@ const VAR_DESC = {
 };
 const CONDS = ['<','<=','==','!=','>=','>'];
 const CATS = {
-  data:{name:'Data',         color:'#22d3ee'},
-  sense:{name:'Sensors',     color:'#fbbf24'},
-  math:{name:'Math',         color:'#a78bfa'},
-  flow:{name:'Control flow', color:'#60a5fa'},
-  act:{name:'Action',        color:'#34d399'},
-  fix:{name:'Maintenance',   color:'#f472b6'},
+  data:{name:'Data',         color:'#5ab8a8'},
+  sense:{name:'Sensors',     color:'#e5a336'},
+  math:{name:'Math',         color:'#d18352'},
+  flow:{name:'Control flow', color:'#5b9ec2'},
+  act:{name:'Action',        color:'#67c97a'},
+  fix:{name:'Maintenance',   color:'#cc6677'},
 };
 const OPS = {
   SET:  {label:'SET',    icon:'set',  cat:'data',  hl:8,  desc:'Put a number into register A or B.',                  fields:['reg','num']},

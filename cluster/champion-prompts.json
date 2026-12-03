@@ -1,0 +1,19 @@
+{
+  "styles": {
+    "painted": "painterly digital illustration, head and shoulders portrait of a weathered retro-industrial robot automaton, dieselpunk laboratory machine, worn gunmetal plating with brass and copper parts, rivets, scratches and rust, soft rim light, one glowing accent light, dark olive-black vignette background, muted earthy palette, game character portrait, centered, facing the viewer, no text, no letters, no watermark"
+  },
+  "jobs": [
+    {"id": "chp1", "style": "painted", "seeds": [11, 12, 13, 14],
+     "prompt": "a thin robot whose head is a cracked glass dome holding a glowing yellow-green radioactive crystal core, small brass hourglass on its collar"},
+    {"id": "chp2", "style": "painted", "seeds": [11, 12, 13, 14],
+     "prompt": "a robot with a gas mask face and two round filter canisters, faded yellow and black hazard stripes on the shoulders, amber glowing eye lenses"},
+    {"id": "chp3", "style": "painted", "seeds": [11, 12, 13, 14],
+     "prompt": "a slender robot whose head is a lead-lined canister with a small round viewing window glowing teal, brass gyroscope rings around the head"},
+    {"id": "chp4", "style": "painted", "seeds": [11, 12, 13, 14],
+     "prompt": "a heavy robot with a reactor core in its chest, glowing molten orange cracks across its scorched faceplate, wisps of smoke"},
+    {"id": "chp5", "style": "painted", "seeds": [11, 12, 13, 14],
+     "prompt": "a robot whose face is an old cathode ray tube screen showing a faint green phosphor waveform, bundled cables at the neck, cream enamel shoulder plates"},
+    {"id": "chp6", "style": "painted", "seeds": [11, 12, 13, 14],
+     "prompt": "a squat armored robot with a spherical riveted diving-helmet head and a single small steel-blue lens, thick lead shielding plates"}
+  ]
+}

@@ -1,5 +1,5 @@
 /* ============================================================
-   ART — hand-drawn SVG icons, bot portraits and hero scene.
+   ART — SVG icons, painted portraits, move plates and the hero.
    Icons are 24×24, stroke = currentColor, so CSS colours them.
    ============================================================ */
 const TREFOIL = '<circle cx="12" cy="12" r="2"/><path d="M7 3.34A10 10 0 0 1 17 3.34L13.75 8.97A3.5 3.5 0 0 0 10.25 8.97Z"/><path d="M22 12A10 10 0 0 1 17 20.66L13.75 15.03A3.5 3.5 0 0 0 15.5 12Z"/><path d="M7 20.66A10 10 0 0 1 2 12L8.5 12A3.5 3.5 0 0 0 10.25 15.03Z"/>';
@@ -65,119 +65,36 @@ function icon(name, cls = ''){
   return `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 }
 
-/* ---- portraits: 64×64, clipped to a circle by .avatar ---- */
-const BODY = c => `<path d="M12 64c1-6 9-9 20-9s19 3 20 9z" fill="${c}"/>`;
-const AVATARS = {
-  p1: `<rect width="64" height="64" fill="#231a52"/>${BODY('#4c3bb3')}
-       <path d="M14 44a18 18 0 0 1 36 0v5a5 5 0 0 1-5 5H19a5 5 0 0 1-5-5z" fill="#7c5cff"/>
-       <rect x="19" y="33" width="26" height="10" rx="5" fill="#0b1020"/>
-       <path d="M24 38h9" stroke="#22d3ee" stroke-width="2.6" stroke-linecap="round"/>
-       <path d="M42 31l6-11" stroke="#9b85ff" stroke-width="2.6" stroke-linecap="round"/><circle cx="49" cy="18" r="3.2" fill="#e879f9"/>`,
-  p2: `<rect width="64" height="64" fill="#0f2c3a"/>${BODY('#0e7490')}
-       <path d="M14 44a18 18 0 0 1 36 0v5a5 5 0 0 1-5 5H19a5 5 0 0 1-5-5z" fill="#22d3ee"/>
-       <rect x="19" y="33" width="26" height="10" rx="5" fill="#0b1020"/>
-       <path d="M31 38h9" stroke="#9b85ff" stroke-width="2.6" stroke-linecap="round"/>
-       <path d="M22 31l-6-11" stroke="#67e8f9" stroke-width="2.6" stroke-linecap="round"/><circle cx="15" cy="18" r="3.2" fill="#fbbf24"/>`,
-  burn: `<rect width="64" height="64" fill="#3a1420"/>${BODY('#991b1b')}
-       <path d="M32 7c3 6 9 8 8 15 3-1 4-4 4-6 4 5 4 10 0 13H21c-4-3-4-8-1-12 0 3 2 5 4 5-1-7 4-10 8-15z" fill="#fbbf24"/>
-       <path d="M32 14c2 4 5 6 4 10h-8c-1-4 2-6 4-10z" fill="#fb923c"/>
-       <rect x="15" y="26" width="34" height="28" rx="8" fill="#f87171"/>
-       <path d="M20 35l9 2.5v4l-9-1zM44 35l-9 2.5v4l9-1z" fill="#2a0d14"/>
-       <rect x="23" y="45" width="18" height="5" rx="2" fill="#2a0d14"/>
-       <path d="M27 45v5M32 45v5M37 45v5" stroke="#f87171" stroke-width="1.5"/>`,
-  ghost: `<rect width="64" height="64" fill="#2b2410"/>
-       <path d="M8 24h7M5 31h9M8 38h7" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round" opacity=".6"/>
-       <path d="M19 56V30a14 14 0 0 1 28 0v26l-4.7-4-4.6 4-4.7-4-4.7 4-4.6-4z" fill="#fde68a"/>
-       <circle cx="28" cy="31" r="3.2" fill="#2b2410"/>
-       <path d="M35 31.5q3-3.5 6 0" stroke="#2b2410" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-       <path d="M29 40q4 3 8 0" stroke="#2b2410" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
-  leech: `<rect width="64" height="64" fill="#2e1033"/>${BODY('#9d174d')}
-       <circle cx="32" cy="10" r="4.5" fill="none" stroke="#f9a8d4" stroke-width="3"/>
-       <path d="M32 14.5v7" stroke="#f9a8d4" stroke-width="3"/>
-       <circle cx="32" cy="38" r="17" fill="#f472b6"/>
-       <rect x="20" y="31" width="24" height="8" rx="4" fill="#2e1033"/>
-       <circle cx="26" cy="35" r="2" fill="#f9a8d4"/><circle cx="38" cy="35" r="2" fill="#f9a8d4"/>
-       <path d="M26 46h12" stroke="#2e1033" stroke-width="2.5" stroke-linecap="round"/>
-       <path d="M27.5 46l1.8 4.5 1.8-4.5zM32.9 46l1.8 4.5 1.8-4.5z" fill="#fff"/>`,
-  chameleon: `<rect width="64" height="64" fill="#0d2b27"/>
-       <path d="M19 21l4-7 4 7 4-7 4 7 4-7 4 7" fill="none" stroke="#6ee7b7" stroke-width="2.5" stroke-linejoin="round"/>
-       <path d="M10 40c0-14 10-21 23-21s22 8 22 18c0 10-8 16-20 16H19c-6 0-9-5-9-13z" fill="#34d399"/>
-       <circle cx="20" cy="44" r="2.5" fill="#22d3ee"/><circle cx="27" cy="48" r="2" fill="#a78bfa"/><circle cx="16" cy="36" r="2" fill="#fbbf24"/>
-       <circle cx="39" cy="33" r="8.5" fill="#ecfdf5"/>
-       <path d="M37.8 33a1.2 1.2 0 1 1 2.4 0a2.6 2.6 0 1 1-5.2 0a4 4 0 1 1 8 0" fill="none" stroke="#065f46" stroke-width="1.6" stroke-linecap="round"/>
-       <path d="M30 45q8 4 18-1" stroke="#065f46" stroke-width="2.2" fill="none" stroke-linecap="round"/>`,
-  mender: `<rect width="64" height="64" fill="#0e2536"/>${BODY('#1d4ed8')}
-       <rect x="13" y="20" width="38" height="32" rx="13" fill="#60a5fa"/>
-       <path d="M22 34q3.5-4.5 7 0M35 34q3.5-4.5 7 0" stroke="#0e2536" stroke-width="3" fill="none" stroke-linecap="round"/>
-       <path d="M26 41q6 5 12 0" stroke="#0e2536" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-       <circle cx="18" cy="39" r="2.5" fill="#f9a8d4" opacity=".7"/><circle cx="46" cy="39" r="2.5" fill="#f9a8d4" opacity=".7"/>
-       <circle cx="49" cy="17" r="8" fill="#34d399" stroke="#0e2536" stroke-width="2"/>
-       <path d="M49 13v8M45 17h8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>`,
-  siphon: `<rect width="64" height="64" fill="#0f2338"/>
-       <rect x="26" y="8" width="12" height="6" rx="2" fill="#67e8f9"/>
-       <rect x="17" y="13" width="30" height="44" rx="7" fill="#22d3ee"/>
-       <rect x="21" y="37" width="22" height="16" rx="3" fill="#0e7490"/>
-       <path d="M35 16l-9 12h6l-3 9 10-13h-6z" fill="#fde047" stroke="#0f2338" stroke-width="1.2" stroke-linejoin="round"/>
-       <circle cx="27" cy="44" r="2" fill="#cffafe"/><circle cx="37" cy="44" r="2" fill="#cffafe"/>
-       <path d="M28.5 48.5q3.5 2 7 0" stroke="#cffafe" stroke-width="1.8" fill="none" stroke-linecap="round"/>`,
-  random: `<rect width="64" height="64" fill="#1e1a3d"/>
-       <g transform="rotate(-12 32 32)"><rect x="15" y="15" width="34" height="34" rx="9" fill="#a78bfa"/>
-       <text x="32" y="42" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="24" font-weight="800" fill="#1e1a3d">?</text></g>
-       <circle cx="50" cy="13" r="2" fill="#e879f9"/><circle cx="12" cy="51" r="1.6" fill="#22d3ee"/><circle cx="54" cy="46" r="1.3" fill="#fbbf24"/>`,
-};
-/* Portraits and move art were generated with Z-Image-Turbo on the GPU cluster (cluster/gen-images.py).
-   The SVG drawings above stay as the fallback for anything without a picture. */
+/* ---- painted automaton portraits and move plates ----
+   The bots, players and moves come from the "Archive // Isotope-74" style pack.
+   The six evolved champions were painted to match with Z-Image-Turbo on the
+   GPU cluster (cluster/champion-prompts.json). */
 let ASSET_BASE = '';                     // '' next to index.html; the server pages use '/'
 const setAssetBase = b => { ASSET_BASE = b; };
 const asset = p => `${ASSET_BASE}assets/${p}`;
-const PORTRAITS = new Set(['burn', 'ghost', 'leech', 'chameleon', 'mender', 'siphon', 'random', 'p1', 'p2',
+const PORTRAITS = new Set(['p1', 'p2', 'burn', 'ghost', 'leech', 'chameleon', 'mender', 'siphon', 'random',
                            'champ1', 'champ2', 'champ3', 'champ4', 'champ5', 'champ6']);
 const MOVE_ART = new Set(['strike', 'guard', 'feint', 'counter', 'focus', 'heal', 'drain', 'yield']);
 function avatar(key){
-  if(PORTRAITS.has(key)) return `<img src="${asset('portraits/' + key + '.webp')}" alt="" loading="lazy" decoding="async">`;
-  return `<svg viewBox="0 0 64 64" aria-hidden="true">${AVATARS[key] || AVATARS.random}</svg>`;
+  const k = PORTRAITS.has(key) ? key : 'random';
+  return `<img class="avatar-img" src="${asset('portraits/' + k + '.webp')}" alt="" loading="lazy" decoding="async">`;
 }
-const moveArt = key => MOVE_ART.has(key) ? `<img src="${asset('moves/' + key + '.webp')}" alt="" loading="lazy" decoding="async">` : '';
+/* A move plate: the painting in a frame tinted with the move's colour, or an icon on standby. */
+function moveArt(key, color = 'var(--line-strong)', cls = ''){
+  if(MOVE_ART.has(key)) return `<div class="move-art ${cls}" style="--mc:${color}"><img src="${asset('moves/' + key + '.webp')}" alt="" loading="lazy" decoding="async"></div>`;
+  return `<div class="move-art standby ${cls}" style="--mc:${color}">${icon(key || 'cpu')}</div>`;
+}
 
-/* ---- hero illustration for the welcome screen ---- */
-const ART_MONO = 'font-family="Cascadia Code,Consolas,monospace"';
-function artCard(x, y, rot, color, ico, top, bottom, pips, extra = ''){
-  return `<g transform="translate(${x} ${y}) rotate(${rot} 75 105)">
-    <rect width="150" height="210" rx="18" fill="#141c36" stroke="${color}" stroke-opacity=".75" stroke-width="2"/>
-    <rect x="10" y="10" width="130" height="190" rx="12" fill="${color}" fill-opacity=".07"/>
-    <text x="20" y="36" fill="${color}" ${ART_MONO} font-size="14" font-weight="700">${top}</text>
-    <svg x="39" y="54" width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[ico]}</svg>
-    <text x="75" y="156" text-anchor="middle" fill="#e9edff" ${ART_MONO} font-size="13">${bottom}</text>
-    <text x="20" y="188" fill="#6371a0" ${ART_MONO} font-size="11">t½</text>
-    ${[0,1,2].map(k => `<circle cx="${104 + k*12}" cy="184" r="4" fill="${k < pips ? color : '#283565'}"/>`).join('')}
-    ${extra}
-  </g>`;
-}
-function heroArt(){
-  const crackPath = 'M78 0L68 48L86 76L70 114L82 152L74 210';
-  const crack = `<path d="${crackPath}" fill="none" stroke="#0b1020" stroke-width="5"/>
-    <path d="${crackPath}" fill="none" stroke="#f472b6" stroke-width="1.3" stroke-opacity=".9"/>
-    <g class="float"><path d="M160 40l11-4 4 11-10 3z" fill="#f472b6" opacity=".7"/></g>
-    <g class="float d2"><path d="M168 96l8-2 2 8-8 2z" fill="#e879f9" opacity=".55"/></g>
-    <g class="float d3"><path d="M158 150l6-3 3 6-6 2z" fill="#f472b6" opacity=".45"/></g>`;
-  const pill = (x, y, w, stroke, color, ico, txt) => `<g transform="translate(${x} ${y})"><rect width="${w}" height="38" rx="19" fill="#131b35" stroke="${stroke}"/>
-    <svg x="14" y="10" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:${color}">${ICONS[ico]}</svg>
-    <text x="40" y="24" fill="#e9edff" font-family="Segoe UI,system-ui,sans-serif" font-size="13" font-weight="600">${txt}</text></g>`;
-  const dots = [[60,80,3,'#22d3ee'],[470,170,2.5,'#e879f9'],[440,330,3,'#22d3ee'],[90,300,2,'#e879f9'],[250,30,2,'#9b85ff'],[500,260,1.8,'#fbbf24']];
-  return `<svg viewBox="0 0 520 440" role="img" aria-label="Three program cards floating over a radiation symbol; one card is cracking apart">
-    <defs><radialGradient id="hero-glow" cx="50%" cy="48%" r="50%"><stop offset="0" stop-color="#e879f9" stop-opacity=".34"/><stop offset=".55" stop-color="#7c5cff" stop-opacity=".12"/><stop offset="1" stop-color="#7c5cff" stop-opacity="0"/></radialGradient></defs>
-    <circle cx="260" cy="215" r="215" fill="url(#hero-glow)"/>
-    <circle cx="260" cy="215" r="165" fill="none" stroke="#9aa6cf" stroke-opacity=".14" stroke-dasharray="4 9"/>
-    <circle cx="260" cy="215" r="202" fill="none" stroke="#9aa6cf" stroke-opacity=".07"/>
-    <g transform="translate(164 119)"><g class="spin-slow"><g transform="scale(8)" fill="#e879f9" opacity=".13">${TREFOIL}</g></g></g>
-    ${artCard(62, 128, -16, '#60a5fa', 'jif', 'IF', 'A == B → 05', 3)}
-    ${artCard(308, 128, 16, '#f472b6', 'rep', 'REPAIR', 'REPAIR → 03', 1, crack)}
-    <g class="float d2">${artCard(185, 88, 0, '#f87171', 'strike', 'OUT', 'Strike ×5', 3)}</g>
-    ${dots.map(([x,y,r,c], k) => `<g class="float${k % 3 ? ' d' + (k % 3 + 1) : ''}"><circle cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity=".8"/></g>`).join('')}
-    ${pill(296, 22, 206, '#e879f9', '#e879f9', 'spark', 'Mutation: Strike → Feint')}
-    ${pill(22, 378, 196, '#283565', '#f87171', 'heart', '−1 life per instruction')}
-  </svg>`;
+/* ---- the welcome screen's specimen photo with its telemetry strip ---- */
+function heroArt(costText){
+  return `<div class="hero-frame">
+    <img class="hero-art-img" src="${asset('bg/hero-art.webp')}" width="1120" height="836" alt="Weathered metal instruction punch-cards over an analog Geiger counter and oscilloscope; the rightmost card is fracturing into glowing embers" decoding="async">
+    <div class="hero-telemetry">
+      <span class="hero-tel-item iso">${icon('spark')} Mutation: Strike → Feint</span>
+      <span class="hero-tel-item cost">${icon('heart')} ${costText}</span>
+    </div>
+  </div>`;
 }
 
 /* Lets Node (the arena server) reuse the artwork. Browsers ignore it. */
-if(typeof module !== 'undefined' && module.exports){ module.exports = {ICONS, icon, AVATARS, avatar, moveArt, MOVE_ART, setAssetBase, heroArt, TREFOIL}; }
+if(typeof module !== 'undefined' && module.exports){ module.exports = {ICONS, icon, avatar, moveArt, MOVE_ART, setAssetBase, heroArt, TREFOIL}; }
