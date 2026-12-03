@@ -550,7 +550,7 @@ function render(){
   const f = n >= 0 && ctlsLike(k)[n];
   if(f && !f.disabled){ f.focus({preventScroll:true}); if(caret) f.setSelectionRange(...caret); }
   FX.scene(G.screen);
-  if(G.screen !== G.lastScreen){ window.scrollTo(0, 0); G.lastScreen = G.screen; }
+  if(G.screen !== G.lastScreen){ window.scrollTo(0, 0); G.lastScreen = G.screen; G.shownAt = performance.now(); }
   if(G.clash) G.clash.fresh = false;
   G.justAdded = null;
 }
@@ -584,6 +584,7 @@ const ACT = {
   sound:       () => { FX.toggle(); },
 };
 document.addEventListener('click', e => {
+  if(e.detail > 1 && performance.now() - (G.shownAt || 0) < 500) return;   // the rest of a double-click whose first click opened this screen
   const b = e.target.closest('[data-a]');
   if(!b || b.disabled || !ACT[b.dataset.a]) return;
   const handled = ACT[b.dataset.a](b);
