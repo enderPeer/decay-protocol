@@ -43,9 +43,10 @@ export default {
     } catch (e) {
       return offline(isApi);                 // tunnel not connected: the PC is off or the script stopped
     }
-    // 520-530 come from Cloudflare when a quick tunnel behind ORIGIN is gone; 502 from a named
-    // tunnel that is up while the server behind it is not.
-    if ((res.status >= 520 && res.status <= 530) || (env.ORIGIN_VPC && res.status === 502)) return offline(isApi);
+    // The arena server sends its errors through send() in server/server.js, which always adds
+    // "Referrer-Policy: no-referrer". A 5xx without it was made by Cloudflare because the tunnel or
+    // the server behind it is down; the server's own errors (such as "the arena is full") pass through.
+    if (res.status >= 500 && res.headers.get('referrer-policy') !== 'no-referrer') return offline(isApi);
     return res;
   },
 };

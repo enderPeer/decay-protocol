@@ -5,3 +5,8 @@ name = "decay-protocol"
 main = "index.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
+
+# The fixed tunnel (setup-tunnel.ps1): requests reach the arena server through Workers VPC.
+[[vpc_services]]
+binding = "ORIGIN_VPC"
+service_id = "01a23b9e-57dc-7c72-ada6-0faed37bbacc"
