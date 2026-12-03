@@ -1093,7 +1093,8 @@ details.ref summary{cursor:pointer;font-weight:600;padding:4px 0;color:var(--ink
 @keyframes frep{0%,45%{background:rgba(91,158,194,.34);border-color:var(--steel)}}
 @keyframes crumble{0%{background:rgba(224,90,71,.48)}100%{opacity:0;filter:blur(4px);transform:translateX(14px) rotate(1.5deg)}}
 
-.clash{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}
+/* minmax(0,…): a long fighter name ends in an ellipsis on its plate instead of widening the plate */
+.clash{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
 .mv{
   position:relative;
   text-align:center;
