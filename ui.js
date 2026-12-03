@@ -533,7 +533,7 @@ async function autoRun(){
     await sleep(G.speed > 0 ? 600 : 40);
   }
   G.auto = false;
-  if(G.screen === 'battle') render();
+  if(G.screen === 'battle' && !G.over) render();   // a finished game is already drawn: again would replay the result window's entrance
 }
 
 /* ---------- rendering & input ---------- */
