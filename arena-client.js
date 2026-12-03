@@ -20,7 +20,8 @@ function ownerKey(){
   catch(e){ return G.arena.tmpKey || (G.arena.tmpKey = make()); }
 }
 const arenaProgram = () => loadProgram() || PRESETS.mender.make();
-const friendly = e => (e && e.message === 'Failed to fetch') ? 'Could not reach the arena server.' : (e && e.message) || 'Something went wrong.';
+// A failed fetch reads "Failed to fetch" in Chrome, "Load failed" in Safari and "NetworkError ..." in Firefox.
+const friendly = e => /Failed to fetch|Load failed|NetworkError/.test((e && e.message) || '') ? 'Could not reach the arena server.' : (e && e.message) || 'Something went wrong.';
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('The arena server did not answer in time.')), ms))]);
 
 /* Same server when the game is served by it; otherwise read the published tunnel address. */
