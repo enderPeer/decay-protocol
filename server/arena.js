@@ -200,8 +200,21 @@ function load(){
     save();
     console.log(`Rules changed: replayed ${Object.keys(db.results).length} pairings under ${rulesKey}`);
   }
+  syncHouse();
   syncChampions();
   return info();
+}
+// seedHouse only runs on an empty arena: a house bot whose program changed in engine.js is replaced and replayed here.
+function syncHouse(){
+  let changed = false;
+  for(const [key, preset] of Object.entries(E.PRESETS)){
+    const id = 'h' + key, have = byId(id), cards = preset.make().map(c => [c.op, ...c.f]);
+    if(!have || (have.name === preset.name && JSON.stringify(have.cards) === JSON.stringify(cards))) continue;
+    db.programs = db.programs.filter(p => p !== have); removeResults(id);
+    const p = {...have, name:preset.name, cards, created:new Date().toISOString()};
+    runAgainstAll(p); db.programs.push(p); changed = true;
+  }
+  if(changed) save();
 }
 // The self-play champions (champions.js) join the arena as house bots.
 function syncChampions(){

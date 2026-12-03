@@ -107,7 +107,8 @@ const PRESETS = {
   chameleon: {name:'Chameleon', diff:2, tags:['Random','Unreadable'],
     desc:'Rolls dice every round — Strike, Feint or Drain. You cannot read its intent.',
     beats:'Mender, Leech-Loop', weak:'Burn Bot, Ghost-Step',
-    make:()=>[mk('LOAD','A','RAND'), mk('SET','B',4), mk('JIF','<',6), mk('SET','B',7), mk('JIF','<',7), mk('OUT',1,4), mk('OUT',3,4), mk('OUT',7,6)]},
+    // RAND 0-3 jumps to Strike, 4-6 to Feint; 7-9 falls through, so Drain must sit right after the last IF.
+    make:()=>[mk('LOAD','A','RAND'), mk('SET','B',4), mk('JIF','<',7), mk('SET','B',7), mk('JIF','<',8), mk('OUT',7,6), mk('OUT',1,4), mk('OUT',3,4)]},
   mender: {name:'Self-Healing Mender', diff:2, tags:['Defensive','Self-repair'],
     desc:'Counters strikes, charges focus, and spends a REPAIR each heal to fight its own decay.',
     beats:'Burn Bot, Leech-Loop', weak:'Feints and combos',
