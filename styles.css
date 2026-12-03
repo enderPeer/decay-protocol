@@ -1437,8 +1437,17 @@ table.tbl tr.chosen td:first-child{box-shadow:inset 3px 0 0 var(--phosphor)}
   .lb .scorebar{min-width:0}
   .lb .scorebar .meter{display:none}
   .who b{max-width:150px}
+  .lb .who small{overflow-wrap:anywhere}
   .lab-charts,.online-grid,.seats{grid-template-columns:minmax(0,1fr)}
   .build-head h1.roomcode{font-size:34px}
+}
+@media (max-width:520px){
+  /* Phones: tighter cells, icon-only buttons (like the top nav) and a name cap that follows the
+     screen width keep the Fight / Replay column on screen instead of scrolled off to the right. */
+  .lb td,.lb th{padding-left:6px;padding-right:6px}
+  .lb .btn{font-size:0;gap:0;padding:7px}
+  .lb .btn .ico{font-size:16px}
+  .lb .who b{max-width:min(150px, 100vw - 240px)}
 }
 
 /* ============================================================
