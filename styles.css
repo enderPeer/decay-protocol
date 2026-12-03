@@ -573,6 +573,7 @@ button.card:hover{
   margin:10px 0 18px;
 }
 .build-head h1{margin:4px 0 0;font-size:32px;text-transform:uppercase}
+.build-head h1,.build-head p{overflow-wrap:anywhere}   /* a 24-letter program name must not widen a phone page */
 .build-grid{display:grid;grid-template-columns:276px minmax(0,1fr) 340px;gap:18px;align-items:start}
 .lib-group{margin-bottom:14px}
 .lib-group .eyebrow{margin-bottom:6px;font-size:11px}
