@@ -23,7 +23,6 @@ function ago(iso){
   return `${Math.floor(s / 86400)} days ago`;
 }
 
-const FONTS = 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap';
 function layout(title, body, {refresh, board} = {}){
   return `<!doctype html>
 <html lang="en">
@@ -32,8 +31,6 @@ function layout(title, body, {refresh, board} = {}){
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)} · DECAY//PROTOCOL</title>
 <link rel="icon" href="${FAVICON}">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="${FONTS}">
 <link rel="stylesheet" href="/styles.css">${refresh ? `\n<meta http-equiv="refresh" content="${refresh}">` : ''}
 </head>
 <body>

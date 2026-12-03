@@ -34,8 +34,8 @@ function clientIp(req){
   const viaProxy = PROXY_SECRET && req.headers['x-decay-proxy'] === PROXY_SECRET;
   return String((viaProxy && req.headers['x-decay-client-ip']) || req.headers['cf-connecting-ip'] || req.socket.remoteAddress || '?');
 }
-// The style pack's typefaces (Barlow Condensed, IBM Plex Sans/Mono) come from Google Fonts.
-const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+// Everything, fonts included, comes from this server: visitors' browsers contact no one else.
+const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 /* ---------- tiny in-memory rate limiter ---------- */
 const hits = new Map();
@@ -129,6 +129,7 @@ const server = http.createServer(async (req, res) => {
     if(limited('page:' + ip, 240, 60000)) return send(res, 429, 'text/plain; charset=utf-8', 'Too many requests');
     if(STATIC[p]) return sendStatic(res, STATIC[p]);
     if(/^\/assets\/(portraits|moves|bg)\/[a-z0-9-]+\.(webp|webm)$/.test(p)) return sendStatic(res, [p.slice(1), p.endsWith('.webm') ? 'video/webm' : 'image/webp'], 'public, max-age=86400');
+    if(/^\/assets\/fonts\/[a-z0-9-]+\.woff2$/.test(p)) return sendStatic(res, [p.slice(1), 'font/woff2'], 'public, max-age=2592000');
     if(p === '/arena' || p === '/arena/') return html(res, 200, pages.leaderboard(arena.standings()));
     let m;
     if((m = p.match(new RegExp(`^/arena/p/${ID}$`)))){

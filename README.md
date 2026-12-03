@@ -92,7 +92,12 @@ the fight and branch; halving Drain's healing kept Drain from dominating long ga
 
 The interface follows the **"Archive // Isotope-74"** style pack: lab hardware rather than
 neon. Dark olive panels on a grid, square corners, tactile buttons, amber for anything you
-can press, mono labels, Barlow Condensed headings and IBM Plex text (from Google Fonts).
+can press, mono labels, Barlow Condensed headings and IBM Plex text.
+
+The fonts are served with the game from `assets/fonts/`, so visitors' browsers contact no
+third party. IBM Plex Sans and Mono are IBM's own split web fonts, unmodified ("Plex" is a
+Reserved Font Name). Barlow Condensed is Google Fonts' latin and latin-ext subsets. All are
+under the SIL Open Font License 1.1; the licence texts sit next to the fonts.
 
 - **From the style pack:** the painted bot and player portraits, the eight move plates and
   the hero image (WebP in `assets/`).
