@@ -98,7 +98,7 @@ function renderLab(){
 
 SCREENS.lab = renderLab;
 Object.assign(ACT, {
-  lab:         () => { G.auto = false; G.screen = 'lab'; },
+  lab:         () => { G.auto = false; G.returnTo = null; G.screen = 'lab'; },   // like the other top-bar pages: an editor opened from a room is left behind
   'lab-fight': b => { const k = b.dataset.k; G.mode = 'ai'; G.bot = k; G.names = ['Player', PRESETS[k].name]; G.builds = [starter(), []]; startBattle(); return true; },
   'lab-watch': b => { labWatch(b.dataset.k, b.dataset.k2); return true; },
 });
