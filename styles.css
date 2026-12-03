@@ -901,15 +901,17 @@ details.ref summary{cursor:pointer;font-weight:600;padding:4px 0;color:var(--ink
 .sp-alive{flex:1;display:flex;align-items:center;gap:8px;font:700 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--phosphor)}
 .sp-alive i{width:8px;height:8px;border-radius:50%;background:var(--phosphor);box-shadow:0 0 8px var(--phosphor);animation:pulse 1.6s infinite}
 .sp-hint{margin:10px 0 0;font-size:12px;line-height:1.4;color:var(--ink-faint)}
-/* in battle: the element of the running line lights up; wear, mutation and crumbling show on the body */
+/* in battle: the element of the running line lights up; wear, mutation and crumbling show on the body.
+   Eyes and feelers have no plate (.b): an eye shows it on its bezel, a feeler on its stalk's outline (the rim)
+   and on the stalk itself (the flashes, which are thinner than the outline and would hide under the stalk). */
 .cr .pt.on{filter:url(#crd-hot)}
-.cr .pt.mut .b{stroke:var(--isotope)}
+.cr .pt.mut .b,.cr .pt.mut .bz,.cr .pt.mut .fk{stroke:var(--isotope)}
 .cr .pt.i2{opacity:.88}
 .cr .pt.i1{animation:crFlick 1.4s infinite}
 .cr .pt.f-mut{animation:crGlitch .45s steps(2) 3}
-.cr .pt.f-mut .b,.cr .pt.f-mut .w{animation:crStMut 1.8s}
-.cr .pt.f-dec .b,.cr .pt.f-dec .w{animation:crStDec 1.8s}
-.cr .pt.f-rep .b,.cr .pt.f-rep .w{animation:crStRep 1.8s}
+.cr .pt.f-mut .b,.cr .pt.f-mut .w,.cr .pt.f-mut .bz,.cr .pt.f-mut .fs{animation:crStMut 1.8s}
+.cr .pt.f-dec .b,.cr .pt.f-dec .w,.cr .pt.f-dec .bz,.cr .pt.f-dec .fs{animation:crStDec 1.8s}
+.cr .pt.f-rep .b,.cr .pt.f-rep .w,.cr .pt.f-rep .bz,.cr .pt.f-rep .fs{animation:crStRep 1.8s}
 .cr .pt.f-crumble{animation:crCrumble 1.3s ease-in forwards}
 @keyframes crFlick{0%,44%,56%,100%{opacity:1}50%{opacity:.3}80%{opacity:.65}}
 @keyframes crGlitch{0%{transform:translate(1.6px,-1px)}50%{transform:translate(-1.6px,1px)}100%{transform:none}}
