@@ -78,6 +78,7 @@ function lockProgram(code, token, cards){
     r.result = res;
     if(res.winner < 0) r.draws++; else r.seats[res.winner].wins++;
     r.history.push({match:r.match, winner:res.winner, rounds:res.rounds, reason:res.reason, life:res.life});
+    if(r.history.length > 12) r.history.shift();   // only the last 12 are shown; the wins and draws counters keep the totals
   }
   return view(r, i);
 }

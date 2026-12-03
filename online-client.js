@@ -203,8 +203,10 @@ function renderRoom(O, r){
   const results = shown.length ? shown.map(h => `<div class="statrow"><span class="muted">Match ${h.match}</span>
       <b>${h.winner < 0 ? 'Draw' : esc(P[h.winner].name || 'Player ' + (h.winner + 1)) + ' won'}</b><span class="faint" style="font-size:12.5px">${h.rounds} round${h.rounds === 1 ? '' : 's'}</span></div>`).join('')
     : '<p class="faint" style="margin:0;font-size:14px">No matches played yet.</p>';
-  const wins = i => r.history.filter(h => h.winner === i && (h.match !== r.match || finished)).length;
-  const draws = r.history.filter(h => h.winner < 0 && (h.match !== r.match || finished)).length;
+  // The server's totals count every match (history holds only the last 12); a result not watched yet stays hidden.
+  const hidden = r.phase === 'ready' && !finished ? r.history.find(h => h.match === r.match) : null;
+  const wins = i => P[i].wins - (hidden && hidden.winner === i ? 1 : 0);
+  const draws = r.draws - (hidden && hidden.winner < 0 ? 1 : 0);
   return `${topbar()}<main class="page">
     <button class="btn ghost sm" data-a="online-leave">${icon('back')} Leave room</button>
     <div class="build-head">
