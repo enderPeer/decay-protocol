@@ -244,10 +244,10 @@ function decayPlayer(p, round){
     if(c.integ <= 0){
       c.flash = 'f-crumble'; c.dead = true; p.st.crumble++;
       events.push({type:'crumble', html:`${who} line ${pad(idx+1)} <code>${esc(before)}</code> crumbled to dust.`});
-    } else if(R() < .7){
-      mutate(c, p.cards.length); c.flash = 'f-mut'; p.st.mut++;
+    } else if(R() < .7 && (mutate(c, p.cards.length), fmt(c) !== before)){
+      c.flash = 'f-mut'; p.st.mut++;
       events.push({type:'mut', html:`${who} line ${pad(idx+1)} mutated: <code>${esc(before)}</code> → <code>${esc(fmt(c))}</code>`});
-    } else {
+    } else {   // also a mutation that changed nothing (Yield keeps its move, a value already at its limit)
       c.flash = 'f-dec';
       events.push({type:'dec', html:`${who} line ${pad(idx+1)} <code>${esc(before)}</code> decayed (${c.integ}/${MAX_INTEG}).`});
     }
