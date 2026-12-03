@@ -9,9 +9,11 @@ Nothing you build lasts forever.
 
 ## Story mode: learn by playing
 
-**Story** in the top bar (or the banner on the home page) opens a campaign of containment
-cells. Each cell holds an enemy program constructed around **one new function** (a card, a
-move, a sensor or a rule), so the game is introduced one piece at a time:
+**Story** in the top bar (or the banner on the home page) opens *Night Shift at UNIT//74*:
+sixteen containment cells in five acts, narrated by Archivist GRAY. Each cell holds an enemy
+program constructed around **one new function** (a card, a move, a sensor or a rule), so the
+game is introduced one piece at a time, from `OUT Strike` in cell 01 to a self-repairing boss
+under full radiation in cell 16. By the end the player has met all 9 cards and all 8 moves:
 
 - **Briefing**: the mentor explains the new function with the exact numbers, and you read the
   enemy's program line by line, every line annotated in plain English. With `creature.js`
@@ -27,9 +29,11 @@ move, a sensor or a rule), so the game is introduced one piece at a time:
 - **Stars**: winning clears a cell; two bonus objectives reward the clean solution. Later cells
   combine functions, the old solutions stop working, and the last cell is a boss.
 
-Progress is kept in the browser. `node ai/story-check.js` checks the campaign against the real
-engine: the data of every cell, that its solution wins (95% of games in shielded cells, 80% under
-decay), that the listed wrong programs lose, and how plain one-move programs fare.
+Progress is kept in the browser. The campaign lives in `story-data.js`; `node ai/story-check.js`
+checks it against the real engine: the data of every cell, that its solution wins (95% of games
+in shielded cells, 80% under decay), that the listed wrong programs lose (at most 20%), and how
+the previous cell's solution and plain one-move programs fare. From cell 05 on, a one-move
+program clears nothing in the shielded cells: each new function is actually needed.
 
 ## How it is hosted
 
