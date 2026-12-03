@@ -412,7 +412,11 @@ function fighterCreature(i){
   if(CR.hatchFor !== G.players){                         // a new battle: both creatures are created now
     CR.hatchFor = G.players; CR.hatchAt = now;
     CR.hatchNames = G.players.map(p => crName(p.cards).name);
-    G.builds.forEach((b, k) => { if(b && b.length) crRemember(k, b); });
+    // remembered as created: only the programs written on this screen, each in its editor slot (slot 0 is yours and
+    // survives a reload); never a bot's, an AI Lab champion's or an online opponent's
+    const own = G.mode === 'watch' ? [] : G.mode === 'online' ? [[0, G.builds[G.online.room.you]]]
+      : G.mode === 'pvp' ? [[0, G.builds[0]], [1, G.builds[1]]] : [[0, G.builds[0]]];
+    own.forEach(([k, b]) => { if(b && b.length) crRemember(k, b); });
     crSound('hatch', {delay:.1}); crSound('servo', {delay:1.55, key:'servo-hatch'});   // steam as the tanks open, then the eyes
   }
   const p = G.players[i], age = now - CR.hatchAt, hatching = age < 2600;
