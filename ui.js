@@ -33,7 +33,7 @@ function loadProgram(){
   return null;
 }
 
-const NAV = [['home', 'home', 'Home'], ['online', 'users', 'Online 1v1'], ['arena', 'trophy', 'Arena'], ['lab', 'cpu', 'AI Lab'], ['guide', 'book', 'How to play']];
+const NAV = [['home', 'home', 'Home'], ['zone', 'globe', 'The Zone'], ['online', 'users', 'Online 1v1'], ['arena', 'trophy', 'Arena'], ['lab', 'cpu', 'AI Lab'], ['guide', 'book', 'How to play']];
 function topbar(){
   return `<header class="topbar">
     <button class="brand" data-a="home" aria-label="DECAY//PROTOCOL home"><span class="logo">${icon('rad')}</span><span>DECAY<b>//</b>PROTOCOL</span></button>
@@ -62,6 +62,7 @@ function renderHome(){
         <div class="cta">
           <button class="btn primary lg" data-a="quick">${icon('play')} Quick match</button>
           <button class="btn lg" data-a="bots">${icon('bot')} Choose an opponent</button>
+          <button class="btn lg" data-a="zone">${icon('globe')} Enter the Zone</button>
         </div>
         <p class="faint" style="font-size:13px;margin-top:12px">Quick match hands you a ready-made program against an easy bot. No setup needed.</p>
       </div>
@@ -81,6 +82,8 @@ function renderHome(){
 
     <div class="section-title"><h2>Pick a way to play</h2></div>
     <div class="modes">
+      <button class="card zn-feature" data-a="zone">${badge('globe', '#b8e038')}<div><span class="pill">${icon('spark')} New · mouse and keyboard</span><h3>The Zone: an open-world arena fighter</h3>
+        <p>Your program becomes a fighter. Every card grows a body part, every OUT card is an ability, and your code keeps running live while you fight wild specimens and arena champions in 3D.</p></div></button>
       <button class="card" data-a="quick">${badge('play', '#67c97a')}<h3>Quick match</h3><p>Jump straight in with a starter program against an easy bot.</p></button>
       <button class="card" data-a="bots">${badge('bot', '#e59a24')}<h3>Versus a bot</h3><p>Pick one of the bot programs, then write your own to beat it.</p></button>
       <button class="card" data-a="pvp">${badge('users', '#5b9ec2')}<h3>Two players</h3><p>Each of you writes a program in secret on this screen, then watch them fight.</p></button>
@@ -268,7 +271,8 @@ function renderBuild(){
       <div class="cta" style="justify-content:center;margin:0"><button class="btn sm" data-a="preset" data-k="mender">${icon('plus')} Self-Healing Mender</button><button class="btn sm" data-a="preset" data-k="ghost">${icon('plus')} Ghost-Step Feinter</button></div></div>`;
   const stab = Math.round(Math.max(0, Math.min(1, (A.avgHl - 4) / 6)) * 100);
   const cost = A.firstOut < 0 ? '—' : `${thinkCost(A.firstOut + 1)} life / round`;
-  const eyebrow = pvp ? `${icon('users')} Two players · editor ${i + 1} of 2` : `${icon('bot')} Versus a bot · step 2 of 2`;
+  const zone = G.returnTo === 'zone';   // opened from the Zone's compiler terminal (zone.js)
+  const eyebrow = zone ? `${icon('globe')} The Zone · compiler terminal` : pvp ? `${icon('users')} Two players · editor ${i + 1} of 2` : `${icon('bot')} Versus a bot · step 2 of 2`;
   const title = pvp ? `<input class="textin" data-name="${i}" value="${esc(G.names[i])}" maxlength="18" aria-label="Your name" style="font-size:22px;font-weight:700;width:260px">` : 'Write your program';
   const opp = pvp || G.returnTo ? '' : `<span class="pill" style="padding:3px 12px 3px 3px;font-size:13px"><span class="avatar sm">${avatar(G.bot)}</span> vs ${esc(G.names[1])}</span>`;
   return `${topbar()}<main class="page wide">
@@ -276,7 +280,7 @@ function renderBuild(){
     <div class="build-head">
       <div><span class="eyebrow">${eyebrow}</span><h1>${title}</h1></div>
       <div class="cta" style="margin:0;align-items:center">${opp}
-        <button class="btn primary lg" data-a="start">${G.returnTo === 'online' ? icon('users') + ' Back to room' : pvp && i === 0 ? icon('lock') + ' Lock in & pass' : icon('play') + ' Start battle'}</button></div>
+        <button class="btn primary lg" data-a="start">${zone ? icon('globe') + ' Deploy to the Zone' : G.returnTo === 'online' ? icon('users') + ' Back to room' : pvp && i === 0 ? icon('lock') + ' Lock in & pass' : icon('play') + ' Start battle'}</button></div>
     </div>
     <div class="build-grid">
       <aside class="card lib"><h3>${icon('plus')} Card library</h3><p class="muted" style="font-size:13px;margin:0 0 12px">Click a card to add it to the end of your program.</p>${groups}</aside>
