@@ -187,7 +187,8 @@ const FX = (() => {
         if(m === 2 && res.dmg[i] === 0 && [1, 7].includes(o[1 - i].move)) burst(plate, M.color, 'ring');
         if(m === 5) burst(plate, M.color, 'ember', 10);
       });
-      if(big >= 6 && !calm()) pulse(document.getElementById('app'), 'shake', 400);
+      // the page, not #app: a transform on #app would pin the position:fixed results overlay to the page box
+      if(big >= 6 && !calm()) pulse(document.querySelector('#app > .page'), 'shake', 400);
     },
     /* decay after the round: one sound per kind, dust where cards crumble, light where REPAIR lands */
     decay(events){

@@ -1470,7 +1470,7 @@ table.tbl tr.chosen td:first-child{box-shadow:inset 3px 0 0 var(--phosphor)}
   background-size:100% 100%, 32px 32px, 32px 32px;
 }
 #fx-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:45}
-#app.shake{animation:shake .38s cubic-bezier(.36,.07,.19,.97)}
+.page.shake{animation:shake .38s cubic-bezier(.36,.07,.19,.97)}
 @keyframes shake{
   10%,90%{transform:translate(-1px,0)}
   20%,80%{transform:translate(2px,1px)}
@@ -1491,6 +1491,6 @@ table.tbl tr.chosen td:first-child{box-shadow:inset 3px 0 0 var(--phosphor)}
 .sound-toggle.off:hover{color:var(--ink)}
 @media (max-width:860px){.sound-toggle{width:auto;padding:7px}}
 @media (prefers-reduced-motion:reduce){
-  #app.shake,.mv.hit .move-art,.lifebar.hurt,.lifebar.healed{animation:none}
+  .page.shake,.mv.hit .move-art,.lifebar.hurt,.lifebar.healed{animation:none}
   .backdrop video{display:none}
 }
