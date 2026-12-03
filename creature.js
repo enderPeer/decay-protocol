@@ -425,7 +425,7 @@ function fighterCreature(i){
   const svg = p.cards.length ? creatureSVG(p.cards, {ids:'cp-' + i, mirror:i === 1, live:true, frame:hatching ? 'newborn' : '',
       label:`${CR.hatchNames[i]}: ${p.cards.length} element${p.cards.length === 1 ? '' : 's'} left`,
       cls:c => `i${crClamp(c.integ, 1, MAX_INTEG)}${isMutated(c) ? ' mut' : ''}${c.flash ? ' ' + c.flash : ''}${hatching ? ' newborn' : ''}`})
-    : `<div class="ch-empty">${icon('crack')}<span>Every element has decayed</span></div>`;
+    : `<div class="ch-empty">${icon('crack')}<span>${p.st.crumble ? 'Every element has decayed' : 'An empty program: no elements'}</span></div>`;
   return `${i === 0 ? crDefs() : ''}<div class="cr-mini ${hatching ? 'birthing' : ''}" id="crm-${i}" style="--age:${crN(-age / 1000)}s">
     <span class="ch-tag nw">${esc(CR.hatchNames[i] || '')}</span><span class="ch-tag ne">${p.cards.length} element${p.cards.length === 1 ? '' : 's'}</span>
     ${svg}<span class="ch-ring"></span><span class="ch-flash"></span></div>`;
