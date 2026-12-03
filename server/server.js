@@ -48,6 +48,12 @@ function clientIp(req){
   const viaProxy = PROXY_SECRET && req.headers['x-decay-proxy'] === PROXY_SECRET;
   return String((viaProxy && req.headers['x-decay-client-ip']) || req.headers['cf-connecting-ip'] || req.socket.remoteAddress || '?');
 }
+// An IPv6 visitor usually owns a whole /64 and can use any address in it, so limits count per /64.
+const bucketOf = ip => {
+  if(!ip.includes(':') || /^::ffff:/i.test(ip)) return ip;
+  const [h, t = ''] = ip.split('::'), a = h ? h.split(':') : [], b = t ? t.split(':') : [];
+  return [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b].slice(0, 4).join(':') + '::/64';
+};
 // Everything, fonts included, comes from this server: visitors' browsers contact no one else.
 const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
@@ -152,7 +158,7 @@ async function api(req, res, p, ip){
 
 /* ---------- router ---------- */
 const server = http.createServer(async (req, res) => {
-  const ip = clientIp(req);
+  const ip = bucketOf(clientIp(req));
   let p = '/';
   try{
     p = new URL(req.url, 'http://local').pathname;

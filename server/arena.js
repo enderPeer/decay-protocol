@@ -146,7 +146,15 @@ function addProgram(body){
   } else {
     if(db.programs.filter(p => p.owner === owner).length >= MAX_PER_OWNER)
       throw new ArenaError(`You already have ${MAX_PER_OWNER} programs in the arena. Upload under one of those names to replace it.`);
-    if(db.programs.length >= MAX_PROGRAMS) throw new ArenaError('The arena is full right now. Please try again later.', 503);
+    // A full arena makes room by dropping its weakest player entry: nothing else ever frees a slot,
+    // so refusing here would lock every new player out for good.
+    if(db.programs.length >= MAX_PROGRAMS){
+      const weakest = standings().rows.filter(r => !r.house).pop();
+      if(!weakest) throw new ArenaError('The arena is full right now. Please try again later.', 503);
+      db.programs = db.programs.filter(q => q.id !== weakest.id);
+      removeResults(weakest.id);
+      console.log(`${new Date().toISOString()} arena full: removed "${weakest.name}" by "${weakest.author}" (rank ${weakest.rank})`);
+    }
   }
   const p = {id:newId(), name, author, owner, cards, avatar:null, house:false, created:new Date().toISOString()};
   runAgainstAll(p);
