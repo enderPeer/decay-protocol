@@ -249,6 +249,8 @@ Object.assign(ACT, {
 wrapAct('leave', (b, base) => { if(G.mode === 'online'){ G.auto = false; onlineEnter(); return true; } return base(b); });
 for(const k of ['build-back', 'start']) wrapAct(k, (b, base) => { if(G.returnTo === 'online'){ onlineEnter(); return true; } return base(b); });
 for(const k of ['home', 'arena', 'bots', 'quick', 'pvp']) wrapAct(k, (b, base) => { G.returnTo = null; return base(b); });
+// Back from How to play to the room: watch it again (the poll stops while the room is off screen).
+wrapAct('guide-back', (b, base) => { base(b); if(G.screen === 'online'){ onlineEnter(); return true; } });
 document.addEventListener('input', e => {
   const f = e.target.dataset && e.target.dataset.online;
   if(f) G.online[f] = f === 'joinCode' ? e.target.value.toUpperCase() : e.target.value;
