@@ -58,11 +58,15 @@ const bucketOf = ip => {
 const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 /* ---------- tiny in-memory rate limiter ---------- */
+// Only requests let through are counted: counting refused ones too kept a network whose room pages
+// poll a little faster than the budget refused for good, and let a flood grow the list without bound.
 const hits = new Map();
 function limited(key, max, windowMs){
   const t = Date.now(), list = (hits.get(key) || []).filter(x => t - x < windowMs);
-  list.push(t); hits.set(key, list);
-  return list.length > max;
+  hits.set(key, list);
+  if(list.length >= max) return true;
+  list.push(t);
+  return false;
 }
 setInterval(() => { const t = Date.now(); for(const [k, l] of hits) if(!l.some(x => t - x < 15 * 60000)) hits.delete(k); }, 60000).unref();
 
@@ -166,7 +170,7 @@ const server = http.createServer(async (req, res) => {
     if(p.startsWith('/api/')){
       cors(res);
       if(req.method === 'OPTIONS'){ res.writeHead(204); return res.end(); }
-      if(limited('api:' + ip, 240, 60000)) return json(res, 429, {error:'Too many requests. Slow down a little.'});
+      if(limited('api:' + ip, 600, 60000)) return json(res, 429, {error:'Too many requests. Slow down a little.'});   // an open room page polls 40 times a minute; a classroom shares one IP
       return await api(req, res, p, ip);
     }
     if(req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'text/plain; charset=utf-8', 'Method not allowed');
