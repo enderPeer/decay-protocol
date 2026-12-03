@@ -49,15 +49,16 @@ function crRemember(i, cards){
 /* For each card: is its element already alive? Compared with the created genome that shares the most cards
    with this program (at least half of the smaller of the two), so an edited creature keeps its unchanged
    elements alive, while a program that was never created stays a hologram. One shared card only counts if
-   it is half that genome: a new program's first LOAD is not the remembered Mender. */
+   it is half that genome: a new program's first LOAD is not the remembered Mender. The count ranks them, not the
+   share: a trimmed copy made later matches all of its cards, and must not hide the full creature or an edit of it. */
 function crAliveMask(i, cards){
-  let best = null, bestScore = 0;
+  let best = null, bestScore = 0, bestN = 0;
   for(const g of CR.genomes[i] || []){
     const left = crBag(g);
     let n = 0;
     cards.forEach(c => { const s = crSig(c), k = left.get(s) || 0; if(k){ n++; left.set(s, k - 1); } });
     const score = n / Math.max(1, Math.min(g.length, cards.length));
-    if(n && (n > 1 || n / g.length >= .5) && score >= .5 && score > bestScore){ best = g; bestScore = score; }
+    if(n && (n > 1 || n / g.length >= .5) && score >= .5 && (n > bestN || n === bestN && score > bestScore)){ best = g; bestScore = score; bestN = n; }
   }
   const left = crBag(best || []);
   return cards.map(c => { const s = crSig(c), k = left.get(s) || 0; if(k) left.set(s, k - 1); return k > 0; });
