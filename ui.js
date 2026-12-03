@@ -543,13 +543,21 @@ const SCREENS = {home:renderHome, bots:renderBots, guide:renderGuide, handoff:re
    keyboard player back to the top of the page. */
 const ctlKey = el => el.tagName + JSON.stringify(el.dataset);
 const ctlsLike = k => [...$('#app').querySelectorAll('button, input, select')].filter(e => ctlKey(e) === k);
+/* The battle log and opened <details> panels are rebuilt too. The log keeps the entries its reader scrolled to in
+   view (new ones arrive on top; a reader at the very top keeps seeing the newest), and an opened panel stays open,
+   found again by its summary text (the nth of several alike). */
+const panels = () => { const seen = {}; return [...$('#app').querySelectorAll('details')].map(d => { const t = d.querySelector('summary')?.textContent; seen[t] = (seen[t] || 0) + 1; return [d, t + '#' + seen[t]]; }); };
 function render(){
   G.redrawDue = false;
   const a = document.activeElement, k = a && $('#app').contains(a) && Object.keys(a.dataset || {}).length ? ctlKey(a) : null;
   const n = k ? ctlsLike(k).indexOf(a) : -1, caret = n >= 0 && typeof a.selectionStart === 'number' ? [a.selectionStart, a.selectionEnd] : null;
+  const log = $('#app .log'), logTop = log ? log.scrollTop : 0, logH = logTop && log.scrollHeight, open = new Set(panels().filter(p => p[0].open).map(p => p[1]));
   $('#app').innerHTML = SCREENS[G.screen]();
   const f = n >= 0 && ctlsLike(k)[n];
   if(f && !f.disabled){ f.focus({preventScroll:true}); if(caret) f.setSelectionRange(...caret); }
+  const log2 = logTop && $('#app .log');
+  if(log2) log2.scrollTop = logTop + log2.scrollHeight - logH;
+  if(open.size) for(const [d, t] of panels()) if(open.has(t)) d.open = true;
   FX.scene(G.screen);
   if(G.screen !== G.lastScreen){ window.scrollTo(0, 0); G.lastScreen = G.screen; G.shownAt = performance.now(); }
   if(G.clash) G.clash.fresh = false;
