@@ -272,7 +272,8 @@ function renderBuild(){
   const stab = Math.round(Math.max(0, Math.min(1, (A.avgHl - 4) / 6)) * 100);
   const cost = A.firstOut < 0 ? '—' : `${thinkCost(A.firstOut + 1)} life / round`;
   const zone = G.returnTo === 'zone';   // opened from the Zone's compiler terminal (zone.js)
-  const eyebrow = zone ? `${icon('globe')} The Zone · compiler terminal` : pvp ? `${icon('users')} Two players · editor ${i + 1} of 2` : `${icon('bot')} Versus a bot · step 2 of 2`;
+  const eyebrow = zone ? `${icon('globe')} The Zone · compiler terminal` : pvp ? `${icon('users')} Two players · editor ${i + 1} of 2`
+    : G.returnTo === 'online' ? `${icon('users')} Online room · your program` : `${icon('bot')} Versus a bot · step 2 of 2`;
   const title = pvp ? `<input class="textin" data-name="${i}" value="${esc(G.names[i])}" maxlength="18" aria-label="Your name" style="font-size:22px;font-weight:700;width:260px">` : 'Write your program';
   const opp = pvp || G.returnTo ? '' : `<span class="pill" style="padding:3px 12px 3px 3px;font-size:13px"><span class="avatar sm">${avatar(G.bot)}</span> vs ${esc(G.names[1])}</span>`;
   return `${topbar()}<main class="page wide">
