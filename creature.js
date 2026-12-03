@@ -5,7 +5,7 @@
      LOAD        a sensor eye     the fact it reads picks the iris; A is round, B narrow
      SET         a core segment   its number lit up in binary; bigger numbers grow wider
      ADD / SUB   a core segment   ADD grows a spike per point, SUB cuts a vent per point
-     SWAP        a core segment   wrapped in a spinning gyro ring
+     SWAP        a core segment   wrapped in a pulsing gyro ring
      IF          a feeler         the comparison bends it; the jump target sets its reach
      JUMP        a tail segment   jumping back curls the tail, jumping ahead straightens it
      OUT         a limb           the move is the weapon; the power its reach and size
@@ -253,7 +253,7 @@ function creatureSVG(cards, o = {}){
     const sx = Math.min(er * 2.55, fw / cnt), x = (j - (cnt - 1) / 2) * sx;
     const y = fy + fh / 2 + (row - (rows - 1) / 2) * er * 2.35 - Math.pow(x / (HW / 2), 2) * 3;
     const [col, kind] = CR_EYE[p.c.f[1]] || ['#e5a336', 'beat'], ry = p.c.f[0] === 'B' ? er * .62 : er;
-    L.eye.push(`${open(p, col)}<g transform="translate(${N(x)} ${N(y)})"><ellipse class="bz" rx="${N(er + 2.8)}" ry="${N(ry + 2.8)}" ${PB}/><ellipse class="d" rx="${N(er + 1.6)}" ry="${N(ry + 1.6)}"/><g class="lid"><ellipse class="g" rx="${N(er)}" ry="${N(ry)}" ${GL}/>${crPupil(kind, er, ry)}</g></g></g>`);
+    L.eye.push(`${open(p, col)}<g transform="translate(${N(x)} ${N(y)})"><ellipse class="bz" rx="${N(er + 2.8)}" ry="${N(ry + 2.8)}" ${PB}/><ellipse class="d" rx="${N(er + 1.6)}" ry="${N(ry + 1.6)}"/><g class="lid"><g class="opn"><ellipse class="g" rx="${N(er)}" ry="${N(ry)}" ${GL}/>${crPupil(kind, er, ry)}</g></g></g></g>`);
     anchor[p.ci] = [x, y];
   });
 
