@@ -567,7 +567,7 @@ const ACT = {
   auto:        () => { G.auto = !G.auto; if(G.auto){ autoRun(); return true; } },
   speed:       b => { G.speed = +b.dataset.v; },
   rematch:     () => { startBattle(); return true; },
-  rebuild:     () => { G.auto = false; G.buildIdx = 0; G.screen = 'build'; },
+  rebuild:     () => { G.auto = false; G.buildIdx = 0; if(G.mode === 'ai') G.builds[0] = loadProgram() || G.builds[0]; G.screen = 'build'; },   // your saved program, not the starter a Quick match lent you: the editor saves what it shows
   leave:       () => { G.auto = false; G.screen = G.bot === 'custom' && G.mode === 'ai' ? 'arena' : G.mode === 'ai' ? 'bots' : 'home'; },
   'view-board':() => { G.overHidden = true; },
   'show-over': () => { G.overHidden = false; },
