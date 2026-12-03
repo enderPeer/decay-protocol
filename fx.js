@@ -23,6 +23,7 @@ const FX = (() => {
   const buffers = {}, loading = {}, last = {};
   function unlock(){                     // browsers only allow audio after a click or key press
     if(ctx){ if(ctx.state === 'suspended') ctx.resume(); return; }
+    if(!on) return;                      // muted: download nothing; toggle() unlocks again when sound is turned on
     const AC = window.AudioContext || window.webkitAudioContext;
     if(!AC) return;
     ctx = new AC();
@@ -74,7 +75,7 @@ const FX = (() => {
     try{ localStorage.setItem(KEY, on ? 'on' : 'off'); }catch(e){}
     unlock();
     if(master) master.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, .05);
-    if(on) setTimeout(() => play('click'), 30);
+    if(on && ctx) setTimeout(() => load('click').then(() => play('click')), 30);   // after a muted start the sounds are still on their way
   }
 
   /* ---------- particles on a canvas above the page ---------- */
