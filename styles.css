@@ -1368,7 +1368,7 @@ a.brand,a.btn,a.who{text-decoration:none;color:inherit}
 
 /* ---------- readouts ---------- */
 .statgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:6px 0 18px}
-.stat{padding:12px 14px}
+.stat{padding:12px 14px;min-width:0}   /* lets a 1fr column shrink, so a long value (the server host) ellipsizes instead of widening the page */
 .stat .k{font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint)}
 .stat .v{font:700 24px var(--mono);font-variant-numeric:tabular-nums;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
