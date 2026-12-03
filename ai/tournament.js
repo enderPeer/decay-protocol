@@ -11,7 +11,8 @@ const E = require('../engine.js');
 
 const A = {runs:'island-a,island-b', rules:'{}', take:25, games:48, balance:'', out:path.join(__dirname, '..', 'champions.js')};
 const v = process.argv.slice(2);
-for(let i = 0; i < v.length; i += 2) A[v[i].replace(/^--/, '')] = isNaN(+v[i + 1]) ? v[i + 1] : +v[i + 1];
+// run names stay text even when they look like numbers: --runs 007 reads runs/007, the folder ai/evolve.js --run 007 writes
+for(let i = 0; i < v.length; i += 2){ const k = v[i].replace(/^--/, ''); A[k] = k === 'runs' || isNaN(+v[i + 1]) ? v[i + 1] : +v[i + 1]; }
 const rules = JSON.parse(A.rules);
 E.setRules(rules);
 

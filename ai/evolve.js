@@ -96,7 +96,8 @@ if(!isMainThread){
 function args(){
   const a = {run:'island', threads:Math.max(1, os.cpus().length - 1), pop:96, games:8, minutes:30, hofActive:16, threshold:.6};
   const v = process.argv.slice(2);
-  for(let i = 0; i < v.length; i += 2){ const k = v[i].replace(/^--/, ''); a[k] = isNaN(+v[i + 1]) ? v[i + 1] : +v[i + 1]; }
+  // a run name stays text even when it looks like a number: --run 7 is the folder runs/7, --run 007 is runs/007
+  for(let i = 0; i < v.length; i += 2){ const k = v[i].replace(/^--/, ''); a[k] = k === 'run' || isNaN(+v[i + 1]) ? v[i + 1] : +v[i + 1]; }
   return a;
 }
 const A = args();
