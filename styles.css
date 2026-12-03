@@ -1234,6 +1234,8 @@ details.ref summary{cursor:pointer;font-weight:600;padding:4px 0;color:var(--ink
   display:grid;
   place-items:center;
   padding:20px;
+  overflow-y:auto;                         /* a window taller than the screen (a phone) scrolls to its buttons */
+  overscroll-behavior:contain;
   animation:fade .22s;
 }
 @keyframes fade{from{opacity:0}}
